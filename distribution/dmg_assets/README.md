@@ -9,3 +9,5 @@ just run this command `xattr -rc ~/Downloads/ADFinder.app`
 **Prerefences**: If you know what this means I don't have to explain how to use it. :-) 
 
 Enjoy.
+
+**Note**: Apple restricts certain features from running (in the name of security and privacy) like QuickLook and Shortcuts. Unless they are either signed by an approved Apple's account (app store) or signed locally by the developer.
