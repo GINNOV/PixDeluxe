@@ -2,6 +2,30 @@
 
 All notable changes to PixDeluxe are documented here.
 
+## 1.1 (Build 113) - 2026-12-28
+
+### Added
+
+- Migrated IFF/ILBM/PBM decoding to the shared, sanitizer-verified `swiftlibIFF` 1.0.0 SwiftPM package (`CSafeIFF` + `SwiftLibIFF`).
+- Restored **Utilities → Generate and Copy Hexdump** (`Cmd+Shift+H`) with decoded chunky pixel output.
+- Added save location prompt (`NSSavePanel`) for single-file **Convert to IFF…** and overlap protection for batch conversions.
+- Added multi-color PNG/JPEG round-trip pixel assertions, metadata/Hexdump tests, and malformed IFF rejection coverage.
+
+### Changed
+
+- Reworked Image Browser scanning and thumbnail generation off the main thread with cancellation, batched updates, and downsampled thumbnails.
+- Replaced per-pixel `NSColor` allocations and `pow` math in `ImageConverter` with value-type RGB quantization and ImageIO off-main-thread loading.
+- Updated Export to default to the opened document's filename and present alerts on write failures.
+- Tightened sandbox entitlements (removed unused Pictures and Downloads permissions) and removed legacy arm64-only `libCILBM.a` and unused C/Swift decoder code.
+- Hardened Sparkle signing (`--ed-key-file -` via stdin), live `canCheckForUpdates` menu state, and universal DMG packaging.
+
+### Fixed
+
+- Fixed per-scanline HAM hold reset, premultiplied transparent RGB zeroing, CMAP-less grayscale decoding, and odd-width PBM row padding via `swiftlibIFF` 1.0.0.
+- Fixed byte-swapped `pageDimensions` and verbatim `CAMG` `viewportMode` metadata reporting.
+- Fixed Swift undefined-behavior dangling pointers and empty-image edge cases in `ImageConverter.quantize`.
+- Fixed Image Browser launch/dock reopen when zero or multiple documents are open, real document file URL propagation for **Copy File Path**, Batch Conversion dialog Auto Layout & scrollable summaries, Image Details sheet close action, distinct toolbar icons, and `AboutView` links/typos.
+
 ## 1.0 (Build 112) - 2026-07-29
 
 ### Changed
