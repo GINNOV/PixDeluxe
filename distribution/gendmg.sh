@@ -1,7 +1,6 @@
 #!/bin/bash
 
-# Exit on error
-set -e
+set -euo pipefail
 
 # Default parameters
 APP_PATH="$HOME/Downloads/PixDeluxe.app"
@@ -22,6 +21,8 @@ README_POS_X=400
 README_POS_Y=190
 APP_LINK_POS_X=600
 APP_LINK_POS_Y=185
+CHANGELOG_POS_X=800
+CHANGELOG_POS_Y=190
 MIN_SPACE_MB=1024
 
 # Usage function
@@ -29,8 +30,8 @@ usage() {
     echo "Usage: $0 --readme <readme_path> [--changelog <changelog_path>] [--app <app_path>] [--dmg <dmg_path>] [--background <background_path>] [--volicon <volicon_path>]"
     echo "Required:"
     echo "  --readme <readme_path>   Path to the README file to include in the DMG"
-    echo "  --changelog <path>       Optional path to a changelog to include in the DMG"
     echo "Optional:"
+    echo "  --changelog <path>       Optional path to a changelog to include in the DMG"
     echo "  --app <app_path>         Path to the app (default: $APP_PATH)"
     echo "  --dmg <dmg_path>         Path to the output DMG (default: $DMG_PATH)"
     echo "  --background <path>      Path to the background image (default: $BACKGROUND_IMAGE)"
@@ -43,13 +44,14 @@ usage() {
 
 # Parse parameters
 while [[ "$#" -gt 0 ]]; do
-    case $1 in
+    case "$1" in
         --app) APP_PATH="$2"; shift ;;
         --dmg) DMG_PATH="$2"; shift ;;
         --readme) README_PATH="$2"; shift ;;
         --changelog) CHANGELOG_PATH="$2"; shift ;;
         --background) BACKGROUND_IMAGE="$2"; shift ;;
         --volicon) VOLUME_ICON="$2"; shift ;;
+        -h|--help) usage ;;
         *) usage ;;
     esac
     shift
@@ -106,6 +108,9 @@ echo "ICON_SIZE: $ICON_SIZE"
 echo "APP_POS: ($APP_POS_X, $APP_POS_Y)"
 echo "README_POS: ($README_POS_X, $README_POS_Y)"
 echo "APP_LINK_POS: ($APP_LINK_POS_X, $APP_LINK_POS_Y)"
+if [ -n "$CHANGELOG_PATH" ]; then
+    echo "CHANGELOG_POS: ($CHANGELOG_POS_X, $CHANGELOG_POS_Y)"
+fi
 
 # Verify inputs
 if [ ! -d "$APP_PATH" ]; then
@@ -155,33 +160,42 @@ TEMP_DIR=$(mktemp -d)
 echo "TEMP_DIR: $TEMP_DIR"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
-# Copy app and README
+# Copy app, README, and optional CHANGELOG
 cp -R "$APP_PATH" "$TEMP_DIR/"
 README_FILENAME=$(basename "$README_PATH")
 cp "$README_PATH" "$TEMP_DIR/$README_FILENAME"
+
+CREATE_DMG_ARGS=(
+    --volname "$VOLUME_NAME"
+    --volicon "$VOLUME_ICON"
+    --background "$BACKGROUND_IMAGE"
+    --window-pos "$WINDOW_POS_X" "$WINDOW_POS_Y"
+    --window-size "$WINDOW_WIDTH" "$WINDOW_HEIGHT"
+    --icon-size "$ICON_SIZE"
+    --icon "$APP_NAME" "$APP_POS_X" "$APP_POS_Y"
+    --icon "$README_FILENAME" "$README_POS_X" "$README_POS_Y"
+)
+
 if [ -n "$CHANGELOG_PATH" ]; then
-    cp "$CHANGELOG_PATH" "$TEMP_DIR/$(basename "$CHANGELOG_PATH")"
+    CHANGELOG_FILENAME=$(basename "$CHANGELOG_PATH")
+    cp "$CHANGELOG_PATH" "$TEMP_DIR/$CHANGELOG_FILENAME"
+    CREATE_DMG_ARGS+=(--icon "$CHANGELOG_FILENAME" "$CHANGELOG_POS_X" "$CHANGELOG_POS_Y")
 fi
+
+CREATE_DMG_ARGS+=(
+    --hide-extension "$APP_NAME"
+    --app-drop-link "$APP_LINK_POS_X" "$APP_LINK_POS_Y"
+    --no-internet-enable
+    --skip-jenkins
+    "$DMG_PATH"
+    "$TEMP_DIR"
+)
 
 # Verify source folder contents
 ls "$TEMP_DIR/"
 
 # Create DMG
-if ! create-dmg \
-    --volname "$VOLUME_NAME" \
-    --volicon "$VOLUME_ICON" \
-    --background "$BACKGROUND_IMAGE" \
-    --window-pos "$WINDOW_POS_X" "$WINDOW_POS_Y" \
-    --window-size "$WINDOW_WIDTH" "$WINDOW_HEIGHT" \
-    --icon-size "$ICON_SIZE" \
-    --icon "$APP_NAME" "$APP_POS_X" "$APP_POS_Y" \
-    --icon "$README_FILENAME" "$README_POS_X" "$README_POS_Y" \
-    --hide-extension "$APP_NAME" \
-    --app-drop-link "$APP_LINK_POS_X" "$APP_LINK_POS_Y" \
-    --no-internet-enable \
-    --skip-jenkins \
-    "$DMG_PATH" \
-    "$TEMP_DIR"; then
+if ! create-dmg "${CREATE_DMG_ARGS[@]}"; then
     echo "Error: Failed to create DMG"
     exit 1
 fi

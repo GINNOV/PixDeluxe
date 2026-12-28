@@ -11,9 +11,18 @@ private struct FocusedDocumentKey: FocusedValueKey {
     typealias Value = Binding<PixDeluxeDocument>
 }
 
+private struct FocusedDocumentURLKey: FocusedValueKey {
+    typealias Value = URL
+}
+
 extension FocusedValues {
     var document: Binding<PixDeluxeDocument>? {
         get { self[FocusedDocumentKey.self] }
         set { self[FocusedDocumentKey.self] = newValue }
+    }
+
+    var documentURL: URL? {
+        get { self[FocusedDocumentURLKey.self] }
+        set { self[FocusedDocumentURLKey.self] = newValue }
     }
 }

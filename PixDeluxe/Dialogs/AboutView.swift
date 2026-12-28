@@ -17,7 +17,7 @@ struct AboutView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "N/A"
     }
     var appName: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "ADFinder"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "PixDeluxe"
     }
 
     var body: some View {
@@ -44,7 +44,7 @@ struct AboutView: View {
                 .font(.callout)
                 .foregroundColor(.secondary)
 
-            Text("A tool for browsing large collections of IFFs and coverting them to PNG/JPG or back.\r  Created by Mario Esposito")
+            Text("A tool for browsing large collections of IFFs and converting them to PNG/JPG or back.\nCreated by Mario Esposito")
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -62,7 +62,7 @@ struct AboutView: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("👷🏼‍♂️ Build [IFFLib](https://github.com/GINNOV/swiftlibIFF) for macOS.")
-                    Text("👷🏼‍♀️ Overall tool's [architecture](https://github.com/GINNOV/PixDeluxe/tree/master/distribution/docs).")
+                    Text("👷🏼‍♀️ Project [source & README](https://github.com/GINNOV/PixDeluxe#readme).")
                     Text("🌎 More tools available [here](https://ginnov.github.io/littlethings).")
                 }
             }

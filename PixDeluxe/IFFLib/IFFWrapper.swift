@@ -5,11 +5,14 @@
 //  Created by Mario Esposito on 7/8/25.
 //
 
-import Foundation
 import CoreGraphics
+import Foundation
+import os
+import SwiftLibIFF
 
 class IFFWrapper {
-    
+    private static let logger = Logger(subsystem: "com.theblifemovement.PixDeluxe", category: "IFFWrapper")
+
     struct ParseResult {
         let cgImage: CGImage
         let details: IFFImageDetails
@@ -17,67 +20,50 @@ class IFFWrapper {
     }
 
     func parse(data: Data, fileURL: URL) -> ParseResult? {
-        return data.withUnsafeBytes { (pointer: UnsafeRawBufferPointer) -> ParseResult? in
-            guard let baseAddress = pointer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
-                return nil
-            }
-            
-            guard let unmanagedImageRef = iff_createImageFromData(baseAddress, data.count, true) else {
-                print("❌ [Debug] iff_createImageFromData failed for \(fileURL.lastPathComponent)")
-                return nil
-            }
-            let imageRef = unmanagedImageRef.takeRetainedValue()
-            
-            var ckmap = chunkMap_t()
-            if iff_mapChunks(baseAddress, data.count, &ckmap) == 0, let _ = ckmap.bmhd {
-                let details = extractDetails(from: &ckmap, fileURL: fileURL)
-                return ParseResult(cgImage: imageRef, details: details, chunkyData: nil)
-            }
-            
+        do {
+            let decoded = try IFFDecoder.decode(
+                data: data,
+                withAlpha: true,
+                includeChunkyData: true
+            )
+            let details = makeDetails(from: decoded.metadata, fileURL: fileURL)
+            return ParseResult(
+                cgImage: decoded.cgImage,
+                details: details,
+                chunkyData: decoded.chunkyData
+            )
+        } catch {
+            Self.logger.error(
+                "Failed to decode IFF image \(fileURL.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
             return nil
         }
     }
-    
-    private func extractDetails(from ckmap: inout chunkMap_t, fileURL: URL) -> IFFImageDetails {
-        let bmhd = ckmap.bmhd.pointee
-        
-        let compression: String
-        switch bmhd_getCompression(ckmap.bmhd) {
-        case 0: compression = "None"
-        case 1: compression = "ByteRun1"
-        default: compression = "Unknown"
+
+    private func makeDetails(from metadata: IFFMetadata, fileURL: URL) -> IFFImageDetails {
+        let colors: Int
+        if metadata.colorCount > 0 {
+            colors = metadata.colorCount
+        } else if (1...8).contains(metadata.depth) {
+            colors = 1 << metadata.depth
+        } else {
+            colors = 0
         }
-        
-        let masking: String
-        switch bmhd_getMasking(ckmap.bmhd) {
-        case 0: masking = "None"
-        case 1: masking = "Image Mask"
-        case 2: masking = "Transparent Color"
-        case 3: masking = "Lasso"
-        default: masking = "Unknown"
-        }
-        
-        let id = form_getType(ckmap.form).bigEndian
-        let c1 = Character(UnicodeScalar((id >> 24) & 0xFF) ?? " ")
-        let c2 = Character(UnicodeScalar((id >> 16) & 0xFF) ?? " ")
-        let c3 = Character(UnicodeScalar((id >> 8) & 0xFF) ?? " ")
-        let c4 = Character(UnicodeScalar(id & 0xFF) ?? " ")
-        let formTypeString = "\(c1)\(c2)\(c3)\(c4)"
-        
+
         return IFFImageDetails(
             fileName: fileURL.lastPathComponent,
             filePath: fileURL.path,
-            width: Int(bmhd_getWidth(ckmap.bmhd)),
-            height: Int(bmhd_getHeight(ckmap.bmhd)),
-            depth: Int(bmhd_getDepth(ckmap.bmhd)),
-            colors: ckmap.cmap != nil ? Int(header_getSize(&ckmap.cmap.pointee.header) / 3) : (1 << bmhd_getDepth(ckmap.bmhd)),
-            compression: compression,
-            masking: masking,
-            aspectRatio: "\(bmhd.xAspect):\(bmhd.yAspect)",
-            pageDimensions: "\(bmhd.pageWidth)x\(bmhd.pageHeight)",
-            viewportMode: ckmap.camg != nil ? "0x" + String(format: "%08X", camg_getLace(ckmap.camg)) : nil,
-            formType: formTypeString,
-            hasCMAP: ckmap.cmap != nil
+            width: metadata.width,
+            height: metadata.height,
+            depth: metadata.depth,
+            colors: colors,
+            compression: metadata.compressionName,
+            masking: metadata.maskingName,
+            aspectRatio: "\(metadata.xAspect):\(metadata.yAspect)",
+            pageDimensions: "\(metadata.pageWidth)x\(metadata.pageHeight)",
+            viewportMode: metadata.viewMode.map { String(format: "0x%08X", $0) },
+            formType: metadata.formType.rawValue,
+            hasCMAP: metadata.hasCMAP
         )
     }
 }

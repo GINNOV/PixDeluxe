@@ -6,6 +6,7 @@ struct BatchImageConverterTests {
     @Test("A PNG and JPEG batch produces two readable IFF files")
     func realImageBatchProducesReadableIFFs() async throws {
         let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let inputs = [
             try TestImageFactory.writeImage(
                 named: "graphic",
@@ -42,6 +43,7 @@ struct BatchImageConverterTests {
     @Test("Multiple inputs are converted into the selected directory")
     func multipleInputsAreConverted() async throws {
         let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let inputs = [
             directory.appendingPathComponent("one.png"),
             directory.appendingPathComponent("two.jpg")
@@ -64,6 +66,7 @@ struct BatchImageConverterTests {
     @Test("Duplicate names use deterministic non-overwriting output names")
     func duplicateNamesAreRenamed() async throws {
         let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let firstDirectory = directory.appendingPathComponent("First")
         let secondDirectory = directory.appendingPathComponent("Second")
         try FileManager.default.createDirectory(at: firstDirectory, withIntermediateDirectories: true)
@@ -96,6 +99,7 @@ struct BatchImageConverterTests {
     @Test("A failed input does not prevent later conversions")
     func partialFailureContinuesBatch() async throws {
         let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let inputs = [
             directory.appendingPathComponent("good-1.png"),
             directory.appendingPathComponent("bad.png"),
@@ -125,6 +129,7 @@ struct BatchImageConverterTests {
     @Test("Cancellation prevents subsequent conversions")
     func cancellationPreventsSubsequentConversions() async throws {
         let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
         let inputs = [
             directory.appendingPathComponent("first.png"),
             directory.appendingPathComponent("second.png")
