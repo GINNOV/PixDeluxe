@@ -5,7 +5,7 @@
 	<key>SUEnableInstallerLauncherService</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://raw.githubusercontent.com/GINNOV/littlethings/master/Amiga/Tools/releases/appcast-pixdeluxe.xml</string>
+	<string>https://raw.githubusercontent.com/GINNOV/PixDeluxe/master/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>7/gJsLw/VpKZOw9US3FRxwT24JNPdgwxd1ioEcisj+g=</string>
 	<key>CFBundleDocumentTypes</key>

@@ -57,12 +57,12 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("🔌 Powered by [IFFLib](https://github.com/svanderburg/libiff/tree/master).")
                     Text("🎨 Some icons by [thiings.co](https://thiings.co)")
-                    Text("🐛 [Report bugs or suggest features](https://github.com/GINNOV/littlethings/issues)")
+                    Text("🐛 [Report bugs or suggest features](https://github.com/GINNOV/PixDeluxe/issues)")
                     Text("❣️ Lots of love from the community.")
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("👷🏼‍♂️ Build [IFFLib](https://github.com/GINNOV/littlethings/tree/swiftlibIFF) for macOS.")
-                    Text("👷🏼‍♀️ Overall tool's [architecture](https://github.com/GINNOV/littlethings/tree/master/Amiga/Tools/PixDeluxe/distribution/docs).")
+                    Text("👷🏼‍♂️ Build [IFFLib](https://github.com/GINNOV/swiftlibIFF) for macOS.")
+                    Text("👷🏼‍♀️ Overall tool's [architecture](https://github.com/GINNOV/PixDeluxe/tree/master/distribution/docs).")
                     Text("🌎 More tools available [here](https://ginnov.github.io/littlethings).")
                 }
             }

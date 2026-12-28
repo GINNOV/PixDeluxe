@@ -36,7 +36,7 @@ usage() {
     echo "  --background <path>      Path to the background image (default: $BACKGROUND_IMAGE)"
     echo "  --volicon <path>         Path to the volume icon (default: $VOLUME_ICON)"
     echo "Example:"
-    echo "  ./gendmg.sh --readme dmg_assets/README.md --app ~/Downloads/PixDeluxe/PixDeluxe.app --dmg ../../releases/PixDeluxe.dmg --background dmg_assets/dmg-background.png --volicon dmg_assets/dmg-icon.icns"
+    echo "  ./gendmg.sh --readme dmg_assets/README.md --app ~/Downloads/PixDeluxe/PixDeluxe.app --dmg ../dist/PixDeluxe.dmg --background dmg_assets/dmg-background.png --volicon dmg_assets/dmg-icon.icns"
     echo " 👉🏻 shortcut: ./gendmg.sh --readme dmg_assets/README.md"
     exit 1
 }

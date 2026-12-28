@@ -1,0 +1,36 @@
+# Build & Packaging Outputs
+dist/
+build/
+**/build/
+DerivedData/
+**/DerivedData/
+*.xcarchive
+*.app/
+*.dmg
+*.zip
+
+# Xcode
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.xcuserstate
+*.xcscmblueprint
+
+# Swift Package Manager
+**/.build/
+**/Packages/
+**/Package.resolved
+
+# macOS / Misc
+*.DS_Store
+*.swp
+*.tmp
+*.log
