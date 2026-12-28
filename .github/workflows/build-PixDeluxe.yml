@@ -1,176 +1,33 @@
-# This workflow builds the PixDeluxe application, packages it into a .dmg
-# and Sparkle .zip, updates appcast.xml, and publishes the artifacts as a
-# GitHub Release.
-#
-# Required repository secret:
-# - SPARKLE_PRIVATE_KEY: Base64-encoded EdDSA private key matching SUPublicEDKey
-#   in PixDeluxe/Info.plist (passed to sign_update via stdin, never argv).
-#
-# Release notes for appcast.xml:
-# - Pass optional `release_notes` HTML input on workflow_dispatch (sets
-#   RELEASE_NOTES_CONTENT), or let distribution/build_and_package.sh extract
-#   the matching/latest section from CHANGELOG.md automatically.
-#
-# Trigger:
-# - Runs on a push to the 'master' branch when the commit message includes '#build-PixDeluxe'.
-# - Runs manually via 'workflow_dispatch'.
+# Builds PixDeluxe, packages the universal DMG and Sparkle ZIP, and publishes
+# a GitHub Release on version tags, manual dispatch, or '#build-PixDeluxe' commits.
 
 name: Build and Release PixDeluxe
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      release_notes:
-        description: "Optional HTML release notes for appcast.xml (defaults to CHANGELOG.md)"
-        required: false
-        default: ""
 
-permissions:
-  contents: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-release:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '#build-PixDeluxe')
-    runs-on: macos-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Install create-dmg dependency
-        run: brew install create-dmg
-
-      - name: Check and select Xcode version (>= 16)
-        run: |
-          set -euo pipefail
-          echo "Default Xcode version:"
-          xcodebuild -version
-          echo "Available Xcode installations:"
-          ls -d /Applications/Xcode*.app || true
-
-          active_major() {
-            xcodebuild -version | awk '/Xcode/ {print $2}' | cut -d. -f1
-          }
-
-          if [ "$(active_major)" -lt 16 ]; then
-            for app in $(ls -d /Applications/Xcode*.app 2>/dev/null | sort -Vr); do
-              if [ -d "${app}/Contents/Developer" ]; then
-                ver=$("${app}/Contents/Developer/usr/bin/xcodebuild" -version 2>/dev/null | awk '/Xcode/ {print $2}' | cut -d. -f1 || echo 0)
-                if [ "${ver:-0}" -ge 16 ]; then
-                  echo "Selecting ${app} (Xcode ${ver})."
-                  sudo xcode-select -s "${app}/Contents/Developer"
-                  break
-                fi
-              fi
-            done
-          fi
-
-          echo "Selected Xcode version:"
-          xcodebuild -version
-
-          if [ "$(active_major)" -lt 16 ]; then
-            echo "::error::Xcode 16 or newer is required; active version is still less than 16."
-            exit 1
-          fi
-
-      - name: Build .app, Create .dmg/.zip, and Update appcast.xml
-        id: build_step
-        env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-          RELEASE_NOTES_CONTENT: ${{ inputs.release_notes }}
-          DERIVED_DATA_PATH: ${{ runner.temp }}/DerivedData
-        run: |
-          set -euo pipefail
-
-          if [ -z "${SPARKLE_PRIVATE_KEY:-}" ]; then
-            echo "::error::SPARKLE_PRIVATE_KEY repository secret must be configured to sign Sparkle updates."
-            exit 1
-          fi
-
-          cd distribution
-
-          chmod +x build_and_package.sh
-          chmod +x gendmg.sh
-
-          ./build_and_package.sh \
-            --project ../PixDeluxe.xcodeproj \
-            --scheme "PixDeluxe - Release" \
-            --configuration Release \
-            --derived-data "$DERIVED_DATA_PATH"
-
-          cd ..
-
-          # Find the newest DMG file (and matching ZIP if present)
-          DMG_FILE=$(find dist -name "PixDeluxe-*_*.dmg" -type f -print0 | xargs -0 ls -t | head -n1)
-          if [ -z "$DMG_FILE" ]; then
-            echo "::error::Could not find the created DMG file in dist/."
-            exit 1
-          fi
-          ZIP_FILE=$(find dist -name "PixDeluxe-*_*.zip" -type f -print0 | xargs -0 ls -t | head -n1 || true)
-
-          BASENAME=$(basename "$DMG_FILE" .dmg)
-          VERSION_BUILD="${BASENAME#PixDeluxe-}"
-          VERSION="${VERSION_BUILD%_*}"
-          BUILD_NUMBER="${VERSION_BUILD##*_}"
-          TAG="v${VERSION}.${BUILD_NUMBER}"
-
-          echo "Found newest DMG: $DMG_FILE"
-          echo "Found newest ZIP: ${ZIP_FILE:-none}"
-          echo "Release tag: $TAG"
-          {
-            echo "DMG_FILE=$DMG_FILE"
-            echo "ZIP_FILE=$ZIP_FILE"
-            echo "VERSION=$VERSION"
-            echo "BUILD_NUMBER=$BUILD_NUMBER"
-            echo "TAG=$TAG"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          TAG="${{ steps.build_step.outputs.TAG }}"
-          VERSION="${{ steps.build_step.outputs.VERSION }}"
-          BUILD_NUMBER="${{ steps.build_step.outputs.BUILD_NUMBER }}"
-          DMG_FILE="${{ steps.build_step.outputs.DMG_FILE }}"
-          ZIP_FILE="${{ steps.build_step.outputs.ZIP_FILE }}"
-
-          ASSETS=("$DMG_FILE")
-          if [ -n "$ZIP_FILE" ] && [ -f "$ZIP_FILE" ]; then
-            ASSETS+=("$ZIP_FILE")
-          fi
-          if [ -f "appcast.xml" ]; then
-            ASSETS+=("appcast.xml")
-          fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${ASSETS[@]}" --clobber
-          else
-            gh release create "$TAG" "${ASSETS[@]}" \
-              --title "PixDeluxe ${VERSION} (Build ${BUILD_NUMBER})" \
-              --generate-notes
-          fi
-
-      - name: Publish updated appcast.xml to master
-        if: github.ref == 'refs/heads/master'
-        run: |
-          set -euo pipefail
-
-          if git diff --quiet -- appcast.xml; then
-            echo "appcast.xml unchanged; skipping commit."
-            exit 0
-          fi
-
-          VERSION="${{ steps.build_step.outputs.VERSION }}"
-          BUILD_NUMBER="${{ steps.build_step.outputs.BUILD_NUMBER }}"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add appcast.xml
-          git commit -m "chore: update appcast.xml for v${VERSION}.${BUILD_NUMBER} [skip ci]"
-          git push origin HEAD:master
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '#build-PixDeluxe'))
+    permissions:
+      contents: write
+    uses: GINNOV/littlethings/.github/workflows/reusable-macos-dmg-release.yml@master
+    with:
+      app_name: PixDeluxe
+      project: PixDeluxe.xcodeproj
+      scheme: "PixDeluxe - Release"
+      include_zip: true
+      publish_release: true
+    secrets:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      SPARKLE_PUBLIC_KEY: ${{ secrets.SPARKLE_PUBLIC_KEY }}
