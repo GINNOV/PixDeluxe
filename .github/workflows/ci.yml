@@ -1,0 +1,158 @@
+name: CI
+
+# Public repository with a self-hosted Artic runner:
+# Restrict triggers to push and workflow_dispatch so untrusted external fork PRs
+# can never execute on the self-hosted runner. Pushes to branches in
+# GINNOV/PixDeluxe automatically report status checks on open PRs.
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build & Test (macOS)
+    if: github.repository == 'GINNOV/PixDeluxe' && github.event_name != 'pull_request'
+    runs-on: [self-hosted, macOS, ARM64, artic]
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Pre-fetch Sparkle binary artifact
+        # Headless macOS LaunchDaemons hit a CFNetwork AppSSO XPC trap when xcodebuild
+        # downloads SPM binaryTargets via URLSession; pre-seeding SwiftPM's artifact cache
+        # via curl lets xcodebuild verify the checksum locally without triggering AppSSO.
+        run: |
+          SPARKLE_VERSION=$(python3 -c '
+          import json, os, re, subprocess
+          resolved = "PixDeluxe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+          if os.path.exists(resolved):
+              with open(resolved) as f:
+                  pins = json.load(f)["pins"]
+              print(next(p["state"]["version"] for p in pins if p["identity"].lower() == "sparkle"))
+          else:
+              out = subprocess.check_output(
+                  ["git", "ls-remote", "--tags", "--refs", "https://github.com/sparkle-project/Sparkle.git"],
+                  text=True,
+              )
+              versions = []
+              for line in out.splitlines():
+                  tag = line.split("\t")[-1].removeprefix("refs/tags/")
+                  m = re.fullmatch(r"(2)\.(\d+)\.(\d+)", tag)
+                  if m:
+                      versions.append((tuple(int(x) for x in m.groups()), tag))
+              print(max(versions)[1])
+          ')
+          echo "Pre-fetching Sparkle ${SPARKLE_VERSION}"
+          URL="https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-for-Swift-Package-Manager.zip"
+          CACHE_DIR="${HOME}/Library/Caches/org.swift.swiftpm/artifacts"
+          CACHE_KEY=$(printf '%s' "$URL" | sed 's/[^A-Za-z0-9]/_/g')
+          mkdir -p "$CACHE_DIR"
+          if [ ! -f "${CACHE_DIR}/${CACHE_KEY}" ]; then
+            curl -fsSL -o "${CACHE_DIR}/${CACHE_KEY}.tmp" "$URL"
+            mv "${CACHE_DIR}/${CACHE_KEY}.tmp" "${CACHE_DIR}/${CACHE_KEY}"
+          fi
+
+      - name: Build Debug & Tests (PixDeluxe + PixDeluxeTests)
+        run: |
+          xcodebuild build-for-testing \
+            -project PixDeluxe.xcodeproj \
+            -scheme PixDeluxe \
+            -destination 'platform=macOS' \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""
+
+      - name: Run Swift Testing Suite (Headless)
+        # Headless macOS LaunchDaemons do not have an Aqua com.apple.testmanagerd
+        # session; invoke Swift Testing's entry point directly against the built
+        # PixDeluxeTests.xctest bundle.
+        run: |
+          DEV_DIR="$(xcode-select -p)"
+          SDK_FW="${DEV_DIR}/Platforms/MacOSX.platform/Developer/Library/Frameworks"
+          SDK_LIB="${DEV_DIR}/Platforms/MacOSX.platform/Developer/usr/lib"
+          PRODUCTS_DIR="${RUNNER_TEMP}/DerivedData/Build/Products/Debug"
+          APP="${PRODUCTS_DIR}/PixDeluxe.app"
+          PLUGINS_TEST_BIN="${APP}/Contents/PlugIns/PixDeluxeTests.xctest/Contents/MacOS/PixDeluxeTests"
+          STANDALONE_TEST_BIN="${PRODUCTS_DIR}/PixDeluxeTests.xctest/Contents/MacOS/PixDeluxeTests"
+          if [ -f "${PLUGINS_TEST_BIN}" ]; then
+            TEST_BIN="${PLUGINS_TEST_BIN}"
+          elif [ -f "${STANDALONE_TEST_BIN}" ]; then
+            TEST_BIN="${STANDALONE_TEST_BIN}"
+          else
+            echo "::error::Could not find PixDeluxeTests binary in ${PLUGINS_TEST_BIN} or ${STANDALONE_TEST_BIN}"
+            exit 1
+          fi
+          RUNNER_DIR="${RUNNER_TEMP}/swift-testing-driver"
+          mkdir -p "${RUNNER_DIR}"
+          cat > "${RUNNER_DIR}/main.swift" <<'EOF'
+          import Darwin
+          import Testing
+
+          @main
+          struct HeadlessTestRunner {
+              static func main() async {
+                  guard CommandLine.arguments.count >= 2 else {
+                      fputs("Usage: runner <path-to-test-binary>\n", stderr)
+                      exit(2)
+                  }
+                  let path = CommandLine.arguments[1]
+                  guard dlopen(path, RTLD_NOW) != nil else {
+                      let err = dlerror().map { String(cString: $0) } ?? "unknown dlopen error"
+                      fputs("Failed to load test bundle: \(err)\n", stderr)
+                      exit(2)
+                  }
+                  let exitCode: CInt = await __swiftPMEntryPoint()
+                  exit(exitCode)
+              }
+          }
+          EOF
+          swiftc -parse-as-library \
+            -F "${SDK_FW}" -L "${SDK_LIB}" \
+            -Xlinker -rpath -Xlinker "${SDK_FW}" \
+            -Xlinker -rpath -Xlinker "${SDK_LIB}" \
+            "${RUNNER_DIR}/main.swift" \
+            -o "${RUNNER_DIR}/runner"
+          DYLD_FRAMEWORK_PATH="${APP}/Contents/Frameworks:${SDK_FW}" \
+          DYLD_LIBRARY_PATH="${APP}/Contents/MacOS:${SDK_LIB}" \
+          "${RUNNER_DIR}/runner" "${TEST_BIN}"
+
+      - name: Build Universal Release (PixDeluxe)
+        run: |
+          xcodebuild build \
+            -project PixDeluxe.xcodeproj \
+            -scheme "PixDeluxe - Release" \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            ARCHS="arm64 x86_64" \
+            ONLY_ACTIVE_ARCH=NO \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""
+
+      - name: Verify Universal Binary Architectures
+        run: |
+          BIN="${RUNNER_TEMP}/DerivedData/Build/Products/Release/PixDeluxe.app/Contents/MacOS/PixDeluxe"
+          ARCHS="$(lipo -archs "${BIN}")"
+          echo "PixDeluxe architectures: ${ARCHS}"
+          echo "${ARCHS}" | grep -qw arm64
+          echo "${ARCHS}" | grep -qw x86_64

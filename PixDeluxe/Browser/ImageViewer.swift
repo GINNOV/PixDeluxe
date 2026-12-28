@@ -34,13 +34,9 @@ struct ImageViewer: View {
                     .foregroundColor(.white.opacity(0.7))
             }
             .buttonStyle(PlainButtonStyle())
+            .keyboardShortcut(.cancelAction)
+            .accessibilityLabel("Close")
             .padding()
-            
-            Button("") {
-                isPresented = false
-            }
-            .keyboardShortcut(.escape, modifiers: [])
-            .hidden()
         }
     }
 }

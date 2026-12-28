@@ -10,8 +10,14 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @Binding var document: PixDeluxeDocument
+    let fileURL: URL?
     @State private var showingAboutSheet = false
-    
+
+    init(document: Binding<PixDeluxeDocument>, fileURL: URL? = nil) {
+        self._document = document
+        self.fileURL = fileURL
+    }
+
     var body: some View {
         VStack {
             if let image = document.image {
@@ -26,11 +32,16 @@ struct ContentView: View {
                     .foregroundColor(.secondary)
             }
         }
-        .navigationTitle(document.details?.fileName ?? "PixDeluxe")
+        .navigationTitle(fileURL?.lastPathComponent ?? document.details?.fileName ?? "PixDeluxe")
         .toolbar {
-            DetailToolbar(document: $document, showingAboutSheet: $showingAboutSheet)
+            DetailToolbar(
+                document: $document,
+                fileURL: fileURL,
+                showingAboutSheet: $showingAboutSheet
+            )
         }
         .focusedSceneValue(\.document, $document)
+        .focusedSceneValue(\.documentURL, fileURL)
         .sheet(isPresented: $showingAboutSheet) {
             AboutView()
         }

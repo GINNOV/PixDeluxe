@@ -16,7 +16,7 @@ struct ThumbnailView: View {
     var body: some View {
         VStack {
             ZStack(alignment: .bottomTrailing) {
-                Image(nsImage: item.nsImage)
+                Image(nsImage: item.thumbnail)
                     .resizable()
                     .interpolation(.none)
                     .aspectRatio(contentMode: .fill)
@@ -25,10 +25,9 @@ struct ThumbnailView: View {
                     .cornerRadius(8)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                     .shadow(radius: 4)
-                
+
                 // The info button is a separate control that takes priority over the tap gesture.
                 Button(action: {
-                    print("🖱️ [Debug] Tapped on info button for: \(item.details.fileName)")
                     showingDetails.toggle()
                 }) {
                     Image(systemName: "info.circle.fill")
@@ -41,15 +40,14 @@ struct ThumbnailView: View {
                 .buttonStyle(PlainButtonStyle())
                 .padding(6)
                 .popover(isPresented: $showingDetails, arrowEdge: .bottom) {
-                    ImageDetailsView(details: item.details)
+                    ImageDetailsView(details: item.details, fileURL: item.id)
                 }
             }
             .contentShape(Rectangle()) // Explicitly define the tappable area.
             .onTapGesture {
-                print("🖱️ [Debug] Tapped on image: \(item.details.fileName)")
                 onImageTap()
             }
-            
+
             Text("\(item.details.width)x\(item.details.height)")
                 .font(.caption)
                 .foregroundColor(.secondary)

@@ -4,12 +4,16 @@
 //
 //  Created by Engineer on 6/1/24.
 //
+
 import AppKit
+import ImageIO
+import OSLog
 import UniformTypeIdentifiers
 
 enum ImageConversionError: LocalizedError {
     case invalidPlaneCount(Int)
     case imageLoadFailed(URL)
+    case unsupportedImageDimensions(URL, width: Int, height: Int)
     case quantizationFailed(URL)
 
     var errorDescription: String? {
@@ -18,101 +22,143 @@ enum ImageConversionError: LocalizedError {
             return "Only 1–8 bitplanes are supported (received \(count))."
         case .imageLoadFailed(let url):
             return "Could not load \(url.lastPathComponent) as an image."
+        case .unsupportedImageDimensions(let url, let width, let height):
+            return "Could not convert \(url.lastPathComponent): dimensions \(width)×\(height) are outside the supported 1–\(UInt16.max) range."
         case .quantizationFailed(let url):
             return "Could not quantize \(url.lastPathComponent)."
         }
     }
 }
 
-func timestamp(_ label: String) {
-    print("⏱️ [\(label)] at \(Date().timeIntervalSince1970)")
-}
+private enum ImageExportError: LocalizedError {
+    case unsupportedFormat(String)
+    case encodingFailed(String)
 
-class ColorBucket {
-    let colors: [NSColor]
-
-    init(colors: [NSColor]) {
-        self.colors = colors
-    }
-
-    var range: Double {
-        guard !colors.isEmpty else { return 0 }
-        let r = colors.map { $0.redComponent }
-        let g = colors.map { $0.greenComponent }
-        let b = colors.map { $0.blueComponent }
-        return max(r.max()! - r.min()!, g.max()! - g.min()!, b.max()! - b.min()!)
-    }
-
-    var averageColor: NSColor {
-        let r = colors.reduce(0.0) { $0 + $1.redComponent } / Double(colors.count)
-        let g = colors.reduce(0.0) { $0 + $1.greenComponent } / Double(colors.count)
-        let b = colors.reduce(0.0) { $0 + $1.blueComponent } / Double(colors.count)
-        return NSColor(red: r, green: g, blue: b, alpha: 1.0)
+    var errorDescription: String? {
+        switch self {
+        case .unsupportedFormat(let ext):
+            return "Unsupported export format “\(ext)”."
+        case .encodingFailed(let ext):
+            return "Could not encode the image as \(ext.uppercased())."
+        }
     }
 }
 
-class ImageConverter: ObservableObject {
-    @Published var isConverting = false
-    @Published var conversionProgress: Double = 0.0
-    @Published var conversionStatusText = "Starting..."
+struct RGBColor: Equatable, Hashable, Sendable {
+    let r: UInt8
+    let g: UInt8
+    let b: UInt8
+}
 
-    func export(cgImage: CGImage, fileExtension: String) {
+struct ColorBucket {
+    let colors: [RGBColor]
+
+    var channelRanges: (r: Int, g: Int, b: Int) {
+        guard let first = colors.first else {
+            return (0, 0, 0)
+        }
+
+        var minR = first.r
+        var maxR = first.r
+        var minG = first.g
+        var maxG = first.g
+        var minB = first.b
+        var maxB = first.b
+
+        for color in colors {
+            if color.r < minR { minR = color.r }
+            if color.r > maxR { maxR = color.r }
+            if color.g < minG { minG = color.g }
+            if color.g > maxG { maxG = color.g }
+            if color.b < minB { minB = color.b }
+            if color.b > maxB { maxB = color.b }
+        }
+
+        return (Int(maxR) - Int(minR), Int(maxG) - Int(minG), Int(maxB) - Int(minB))
+    }
+
+    var range: Int {
+        let ranges = channelRanges
+        return max(ranges.r, ranges.g, ranges.b)
+    }
+
+    var averageColor: RGBColor {
+        guard !colors.isEmpty else {
+            return RGBColor(r: 0, g: 0, b: 0)
+        }
+
+        var sumR = 0
+        var sumG = 0
+        var sumB = 0
+        for color in colors {
+            sumR += Int(color.r)
+            sumG += Int(color.g)
+            sumB += Int(color.b)
+        }
+
+        let count = Double(colors.count)
+        let r = UInt8(clamping: Int((Double(sumR) / count).rounded()))
+        let g = UInt8(clamping: Int((Double(sumG) / count).rounded()))
+        let b = UInt8(clamping: Int((Double(sumB) / count).rounded()))
+        return RGBColor(r: r, g: g, b: b)
+    }
+}
+
+final class ImageConverter: Sendable {
+    private static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "com.theblifemovement.PixDeluxe",
+        category: "ImageConverter"
+    )
+
+    func export(cgImage: CGImage, fileExtension: String, suggestedFileName: String? = nil) {
         Task { @MainActor in
-            let savePanel = NSSavePanel()
-            if let type = UTType(filenameExtension: fileExtension) {
-                savePanel.allowedContentTypes = [type]
-            }
-            savePanel.canCreateDirectories = true
-            savePanel.nameFieldStringValue = "Untitled"
-
-            guard savePanel.runModal() == .OK, let url = savePanel.url else {
-                print("ℹ️ Export cancelled.")
+            let normalizedExtension = fileExtension.lowercased()
+            let fileType: NSBitmapImageRep.FileType
+            switch normalizedExtension {
+            case "png":
+                fileType = .png
+            case "jpg", "jpeg":
+                fileType = .jpeg
+            default:
+                let error = ImageExportError.unsupportedFormat(fileExtension)
+                Self.logger.error("Export failed: \(error.localizedDescription, privacy: .public)")
+                Self.presentExportError(message: error.localizedDescription)
                 return
             }
 
-            Task.detached {
-                let bitmap = NSBitmapImageRep(cgImage: cgImage)
-                let fileType: NSBitmapImageRep.FileType
-                switch fileExtension.lowercased() {
-                case "png": fileType = .png
-                case "jpg", "jpeg": fileType = .jpeg
-                default:
-                    print("❌ Unsupported format: \(fileExtension)")
-                    return
-                }
+            let savePanel = NSSavePanel()
+            if let type = UTType(filenameExtension: normalizedExtension) {
+                savePanel.allowedContentTypes = [type]
+            }
+            savePanel.canCreateDirectories = true
+            savePanel.nameFieldStringValue = Self.sanitizedBaseName(from: suggestedFileName)
 
+            guard savePanel.runModal() == .OK, let url = savePanel.url else {
+                Self.logger.debug("Export cancelled by user.")
+                return
+            }
+
+            let exportResult: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+                let bitmap = NSBitmapImageRep(cgImage: cgImage)
                 guard let data = bitmap.representation(using: fileType, properties: [:]) else {
-                    print("❌ Conversion failed.")
-                    return
+                    return .failure(ImageExportError.encodingFailed(normalizedExtension))
                 }
 
                 do {
-                    try data.write(to: url)
-                    print("✅ Exported to \(url.path)")
+                    try data.write(to: url, options: .atomic)
+                    return .success(())
                 } catch {
-                    print("❌ Write error: \(error.localizedDescription)")
+                    return .failure(error)
                 }
+            }.value
+
+            switch exportResult {
+            case .success:
+                Self.logger.info("Exported image to \(url.lastPathComponent, privacy: .public)")
+            case .failure(let error):
+                Self.logger.error("Export failed: \(error.localizedDescription, privacy: .public)")
+                Self.presentExportError(message: error.localizedDescription)
             }
-        }
-    }
-
-    func convert(url: URL, nPlanes: Int) async -> URL? {
-        let outputURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            .appendingPathComponent(url.deletingPathExtension().lastPathComponent)
-            .appendingPathExtension("iff")
-
-        do {
-            try FileManager.default.createDirectory(
-                at: outputURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            try await convert(url: url, nPlanes: nPlanes, outputURL: outputURL)
-            return outputURL
-        } catch {
-            print("❌ Conversion failed: \(error.localizedDescription)")
-            await MainActor.run { isConverting = false }
-            return nil
         }
     }
 
@@ -121,96 +167,108 @@ class ImageConverter: ObservableObject {
             throw ImageConversionError.invalidPlaneCount(nPlanes)
         }
 
-        await MainActor.run {
-            isConverting = true
-            conversionProgress = 0.0
-            conversionStatusText = "Loading..."
-        }
-        defer {
-            Task { @MainActor in
-                isConverting = false
-            }
-        }
+        try Task.checkCancellation()
+        Self.logger.debug("Starting conversion of \(url.lastPathComponent, privacy: .public) with \(nPlanes) bitplanes")
+
+        let cgImage = try loadCGImage(from: url)
+        let numColors = 1 << nPlanes
+
+        let (indexedPixels, palette, width, height) = try quantize(
+            cgImage: cgImage,
+            url: url,
+            numberOfColors: numColors
+        )
 
         try Task.checkCancellation()
-        timestamp("Start convert")
+        try createIFFFile(
+            indexedPixels: indexedPixels,
+            palette: palette,
+            width: width,
+            height: height,
+            nPlanes: nPlanes,
+            outputURL: outputURL
+        )
 
-        guard let nsImage = NSImage(contentsOf: url) else {
+        Self.logger.info("Converted \(url.lastPathComponent, privacy: .public) -> \(outputURL.lastPathComponent, privacy: .public)")
+    }
+
+    private func loadCGImage(from url: URL) throws -> CGImage {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw ImageConversionError.imageLoadFailed(url)
         }
+        return cgImage
+    }
 
-        let numColors = 1 << nPlanes
-        await MainActor.run {
-            conversionProgress = 0.2
-            conversionStatusText = "Quantizing to \(numColors) colors..."
+    private func quantize(
+        cgImage: CGImage,
+        url: URL,
+        numberOfColors: Int
+    ) throws -> (indexedPixels: [UInt8], palette: [RGBColor], width: Int, height: Int) {
+        let width = cgImage.width
+        let height = cgImage.height
+
+        guard width > 0, height > 0,
+              width <= Int(UInt16.max), height <= Int(UInt16.max) else {
+            throw ImageConversionError.unsupportedImageDimensions(url, width: width, height: height)
         }
 
-        timestamp("Start quantization")
+        let bpp = 4
+        let (bpr, bprOverflow) = width.multipliedReportingOverflow(by: bpp)
+        let (totalBytes, totalOverflow) = height.multipliedReportingOverflow(by: bpr)
+        guard !bprOverflow, !totalOverflow else {
+            throw ImageConversionError.unsupportedImageDimensions(url, width: width, height: height)
+        }
 
-        guard let (indexedPixels, palette, width, height) = try await quantize(image: nsImage, numberOfColors: numColors) else {
+        var pixelData = [UInt8](repeating: 0, count: totalBytes)
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let didDraw = pixelData.withUnsafeMutableBytes { rawBuffer -> Bool in
+            guard let baseAddress = rawBuffer.baseAddress,
+                  let ctx = CGContext(
+                      data: baseAddress,
+                      width: width,
+                      height: height,
+                      bitsPerComponent: 8,
+                      bytesPerRow: bpr,
+                      space: colorSpace,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                  ) else {
+                return false
+            }
+            ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+
+        guard didDraw else {
             throw ImageConversionError.quantizationFailed(url)
         }
 
-        await MainActor.run {
-            conversionProgress = 0.8
-            conversionStatusText = "Writing IFF..."
+        let pixelCount = width * height
+        var pixels = [RGBColor]()
+        pixels.reserveCapacity(pixelCount)
+        for offset in stride(from: 0, to: totalBytes, by: bpp) {
+            pixels.append(
+                RGBColor(
+                    r: pixelData[offset],
+                    g: pixelData[offset + 1],
+                    b: pixelData[offset + 2]
+                )
+            )
         }
 
-        timestamp("Creating IFF file")
+        Self.logger.debug("Extracted \(pixels.count) pixels from \(url.lastPathComponent, privacy: .public)")
 
-        try Task.checkCancellation()
-        try await createIFFFile(indexedPixels: indexedPixels, palette: palette, width: width, height: height, nPlanes: nPlanes, outputURL: outputURL)
-        timestamp("IFF file created")
-
-        await MainActor.run {
-            conversionProgress = 1.0
-            conversionStatusText = "Done!"
-        }
-    }
-
-    private func quantize(image: NSImage, numberOfColors: Int) async throws -> (indexedPixels: [UInt8], palette: [NSColor], width: Int, height: Int)? {
-        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-
-        let width = cgImage.width
-        let height = cgImage.height
-        let bpp = 4
-        let bpr = width * bpp
-        let totalBytes = height * bpr
-
-        var pixelData = Data(count: totalBytes)
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let ctx = CGContext(
-            data: pixelData.withUnsafeMutableBytes { $0.baseAddress },
-            width: width, height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: bpr,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        )
-        ctx?.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-
-        let bytes = pixelData.withUnsafeBytes { $0.bindMemory(to: UInt8.self) }
-        let pixels: [NSColor] = stride(from: 0, to: totalBytes, by: bpp).map { i in
-            NSColor(red: Double(bytes[i]) / 255.0,
-                    green: Double(bytes[i + 1]) / 255.0,
-                    blue: Double(bytes[i + 2]) / 255.0,
-                    alpha: 1.0)
-        }
-
-        print("📊 Extracted \(pixels.count) pixels")
-
-        let sampled: [NSColor]
+        let sampled: [RGBColor]
         if pixels.count > 4096 {
-            let stride = max(1, pixels.count / 4096)
-            sampled = Swift.stride(from: 0, to: pixels.count, by: stride)
+            let sampleStride = max(1, pixels.count / 4096)
+            sampled = Swift.stride(from: 0, to: pixels.count, by: sampleStride)
                 .prefix(4096)
                 .map { pixels[$0] }
         } else {
             sampled = pixels
         }
-        let palette = try await medianCutQuantization(pixels: sampled, numberOfColors: numberOfColors)
 
-        timestamp("Palette created")
+        let palette = try medianCutQuantization(pixels: sampled, numberOfColors: numberOfColors)
 
         var indexed = [UInt8]()
         indexed.reserveCapacity(pixels.count)
@@ -221,43 +279,46 @@ class ImageConverter: ObservableObject {
             indexed.append(findNearestColorIndex(pixel: color, palette: palette))
         }
 
-        timestamp("Quantization complete")
+        Self.logger.debug("Quantized \(url.lastPathComponent, privacy: .public) into \(palette.count) colors")
         return (indexed, palette, width, height)
     }
 
-    private func medianCutQuantization(pixels: [NSColor], numberOfColors: Int) async throws -> [NSColor] {
+    private func medianCutQuantization(pixels: [RGBColor], numberOfColors: Int) throws -> [RGBColor] {
+        guard !pixels.isEmpty else {
+            return [RGBColor(r: 0, g: 0, b: 0)]
+        }
+
         var buckets: [ColorBucket] = [ColorBucket(colors: pixels)]
         while buckets.count < numberOfColors {
             try Task.checkCancellation()
-            guard let bucket = buckets
-                .filter({ $0.colors.count > 1 })
-                .max(by: { $0.range < $1.range }) else { break }
-            let (b1, b2) = splitBucket(bucket)
-            if let i = buckets.firstIndex(where: { $0 === bucket }) {
-                buckets.remove(at: i)
-                buckets.append(contentsOf: [b1, b2])
+            var bestIndex: Int?
+            var bestRange = 0
+            for (index, bucket) in buckets.enumerated() where bucket.colors.count > 1 {
+                let bucketRange = bucket.range
+                if bucketRange > bestRange {
+                    bestRange = bucketRange
+                    bestIndex = index
+                }
             }
+            guard let indexToSplit = bestIndex else { break }
+            let (b1, b2) = splitBucket(buckets[indexToSplit])
+            buckets[indexToSplit] = b1
+            buckets.append(b2)
         }
-        return buckets.map { $0.averageColor }
+        return buckets.map(\.averageColor)
     }
 
     private func splitBucket(_ bucket: ColorBucket) -> (ColorBucket, ColorBucket) {
         let colors = bucket.colors
+        let ranges = bucket.channelRanges
 
-        let rRange = colors.max { $0.redComponent < $1.redComponent }!.redComponent -
-                     colors.min { $0.redComponent < $1.redComponent }!.redComponent
-        let gRange = colors.max { $0.greenComponent < $1.greenComponent }!.greenComponent -
-                     colors.min { $0.greenComponent < $1.greenComponent }!.greenComponent
-        let bRange = colors.max { $0.blueComponent < $1.blueComponent }!.blueComponent -
-                     colors.min { $0.blueComponent < $1.blueComponent }!.blueComponent
-
-        let sorted: [NSColor]
-        if rRange >= gRange && rRange >= bRange {
-            sorted = colors.sorted { $0.redComponent < $1.redComponent }
-        } else if gRange >= bRange {
-            sorted = colors.sorted { $0.greenComponent < $1.greenComponent }
+        let sorted: [RGBColor]
+        if ranges.r >= ranges.g && ranges.r >= ranges.b {
+            sorted = colors.sorted { $0.r < $1.r }
+        } else if ranges.g >= ranges.b {
+            sorted = colors.sorted { $0.g < $1.g }
         } else {
-            sorted = colors.sorted { $0.blueComponent < $1.blueComponent }
+            sorted = colors.sorted { $0.b < $1.b }
         }
 
         let mid = sorted.count / 2
@@ -267,16 +328,22 @@ class ImageConverter: ObservableObject {
         )
     }
 
-    private func findNearestColorIndex(pixel: NSColor, palette: [NSColor]) -> UInt8 {
+    private func findNearestColorIndex(pixel: RGBColor, palette: [RGBColor]) -> UInt8 {
         var best = 0
-        var bestDist = Double.infinity
-        for (i, c) in palette.enumerated() {
-            let dist = pow(pixel.redComponent - c.redComponent, 2) +
-                       pow(pixel.greenComponent - c.greenComponent, 2) +
-                       pow(pixel.blueComponent - c.blueComponent, 2)
+        var bestDist = Int.max
+        let pr = Int(pixel.r)
+        let pg = Int(pixel.g)
+        let pb = Int(pixel.b)
+
+        for (index, candidate) in palette.enumerated() {
+            let dr = pr - Int(candidate.r)
+            let dg = pg - Int(candidate.g)
+            let db = pb - Int(candidate.b)
+            let dist = dr * dr + dg * dg + db * db
             if dist < bestDist {
                 bestDist = dist
-                best = i
+                best = index
+                if dist == 0 { break }
             }
         }
         return UInt8(best)
@@ -303,17 +370,32 @@ class ImageConverter: ObservableObject {
         return planar
     }
 
-    private func createIFFFile(indexedPixels: [UInt8], palette: [NSColor], width: Int, height: Int, nPlanes: Int, outputURL: URL) async throws {
-        let planarData = convertToBitPlanes(indexedPixels: indexedPixels, width: width, height: height, nPlanes: nPlanes)
+    private func createIFFFile(
+        indexedPixels: [UInt8],
+        palette: [RGBColor],
+        width: Int,
+        height: Int,
+        nPlanes: Int,
+        outputURL: URL
+    ) throws {
+        let planarData = convertToBitPlanes(
+            indexedPixels: indexedPixels,
+            width: width,
+            height: height,
+            nPlanes: nPlanes
+        )
+
+        let pageWidth = min(width, Int(Int16.max))
+        let pageHeight = min(height, Int(Int16.max))
 
         var data = Data()
-        data.append("FORM".data(using: .ascii)!)
+        data.append(contentsOf: "FORM".utf8)
         let sizeOffset = data.count
         data.append(contentsOf: [0, 0, 0, 0])
-        data.append("ILBM".data(using: .ascii)!)
+        data.append(contentsOf: "ILBM".utf8)
 
         // BMHD
-        data.append("BMHD".data(using: .ascii)!)
+        data.append(contentsOf: "BMHD".utf8)
         data.append(contentsOf: [0, 0, 0, 20])
         data.append(contentsOf: [
             UInt8((width >> 8) & 0xFF), UInt8(width & 0xFF),
@@ -321,16 +403,18 @@ class ImageConverter: ObservableObject {
             0, 0, 0, 0,
             UInt8(nPlanes), 0, 0, 0,
             0, 0, 1, 1,
-            UInt8((width >> 8) & 0xFF), UInt8(width & 0xFF),
-            UInt8((height >> 8) & 0xFF), UInt8(height & 0xFF)
+            UInt8((pageWidth >> 8) & 0xFF), UInt8(pageWidth & 0xFF),
+            UInt8((pageHeight >> 8) & 0xFF), UInt8(pageHeight & 0xFF)
         ])
 
         // CMAP
-        data.append("CMAP".data(using: .ascii)!)
-        let cmap = palette.flatMap {
-            [UInt8($0.redComponent * 255),
-             UInt8($0.greenComponent * 255),
-             UInt8($0.blueComponent * 255)]
+        data.append(contentsOf: "CMAP".utf8)
+        var cmap = [UInt8]()
+        cmap.reserveCapacity(palette.count * 3)
+        for color in palette {
+            cmap.append(color.r)
+            cmap.append(color.g)
+            cmap.append(color.b)
         }
         let cmapLen = cmap.count
         data.append(contentsOf: [
@@ -341,7 +425,7 @@ class ImageConverter: ObservableObject {
         if cmapLen % 2 == 1 { data.append(0) }
 
         // BODY
-        data.append("BODY".data(using: .ascii)!)
+        data.append(contentsOf: "BODY".utf8)
         let bodySize = planarData.count
         data.append(contentsOf: [
             UInt8((bodySize >> 24) & 0xFF), UInt8((bodySize >> 16) & 0xFF),
@@ -352,23 +436,39 @@ class ImageConverter: ObservableObject {
 
         // FORM size
         let finalSize = data.count - 8
-        data.replaceSubrange(sizeOffset..<sizeOffset+4, with: [
+        data.replaceSubrange(sizeOffset..<(sizeOffset + 4), with: [
             UInt8((finalSize >> 24) & 0xFF), UInt8((finalSize >> 16) & 0xFF),
             UInt8((finalSize >> 8) & 0xFF), UInt8(finalSize & 0xFF)
         ])
 
         try data.write(to: outputURL, options: .atomic)
-        print("✅ Wrote IFF to \(outputURL.path)")
-
-        let tail = data.suffix(32)
-        let hexBytes = tail.map { String(format: "%02X", $0) }.joined(separator: " ")
-        print("🔍 Tail: \(hexBytes)")
+        Self.logger.debug("Wrote \(data.count) bytes to \(outputURL.lastPathComponent, privacy: .public)")
     }
-}
 
-extension FixedWidthInteger {
-    func toData() -> Data {
-        var val = self
-        return Data(bytes: &val, count: MemoryLayout<Self>.size)
+    private static func sanitizedBaseName(from suggestedFileName: String?) -> String {
+        guard let raw = suggestedFileName?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else {
+            return "Untitled"
+        }
+
+        let lastComponent = URL(fileURLWithPath: raw).lastPathComponent
+        let withoutExtension = (lastComponent as NSString).deletingPathExtension
+        let sanitized = withoutExtension
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+
+        return sanitized.isEmpty ? "Untitled" : sanitized
+    }
+
+    @MainActor
+    private static func presentExportError(message: String) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Export Failed"
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 }

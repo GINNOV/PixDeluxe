@@ -81,7 +81,6 @@ final class BatchConversionProgressDialog: NSObject {
             progressIndicator.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             progressIndicator.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -20),
 
-            countLabel.topAnchor.constraint(equalTo: progressIndicator.bottomAnchor, constant: 10),
             countLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 20),
             countLabel.trailingAnchor.constraint(equalTo: cancelButton.leadingAnchor, constant: -12),
             countLabel.centerYAnchor.constraint(equalTo: cancelButton.centerYAnchor),
@@ -115,12 +114,21 @@ final class BatchConversionProgressDialog: NSObject {
 
         let alert = NSAlert()
         alert.messageText = summary.wasCancelled ? "Conversion Cancelled" : "Conversion Complete"
-        alert.informativeText = summaryText(for: summary)
+        alert.informativeText = summaryHeaderText(for: summary)
         alert.addButton(withTitle: "OK")
         alert.addButton(withTitle: "Show in Finder")
 
+        let details = summaryDetailsText(for: summary)
+        if !details.isEmpty {
+            alert.accessoryView = makeScrollableDetailsView(text: details)
+        }
+
         if alert.runModal() == .alertSecondButtonReturn {
-            NSWorkspace.shared.activateFileViewerSelecting([summary.outputDirectory])
+            if !summary.successfulURLs.isEmpty {
+                NSWorkspace.shared.activateFileViewerSelecting(summary.successfulURLs)
+            } else {
+                NSWorkspace.shared.open(summary.outputDirectory)
+            }
         }
     }
 
@@ -131,25 +139,60 @@ final class BatchConversionProgressDialog: NSObject {
         onCancel?()
     }
 
-    private func summaryText(for summary: BatchConversionSummaryPresentation) -> String {
-        var lines = [
+    private func summaryHeaderText(for summary: BatchConversionSummaryPresentation) -> String {
+        [
             "\(summary.successfulURLs.count) succeeded, \(summary.failures.count) failed.",
             "Output: \(summary.outputDirectory.path)"
-        ]
+        ].joined(separator: "\n")
+    }
+
+    private func summaryDetailsText(for summary: BatchConversionSummaryPresentation) -> String {
+        var sections: [String] = []
 
         if !summary.successfulURLs.isEmpty {
-            lines.append("")
-            lines.append("Succeeded:")
-            lines.append(contentsOf: summary.successfulURLs.map { "• \($0.lastPathComponent)" })
+            let lines = ["Succeeded:"] + summary.successfulURLs.map { "• \($0.lastPathComponent)" }
+            sections.append(lines.joined(separator: "\n"))
         }
 
         if !summary.failures.isEmpty {
-            lines.append("")
-            lines.append("Failed:")
-            lines.append(contentsOf: summary.failures.map { "• \($0.filename): \($0.reason)" })
+            let lines = ["Failed:"] + summary.failures.map { "• \($0.filename): \($0.reason)" }
+            sections.append(lines.joined(separator: "\n"))
         }
 
-        return lines.joined(separator: "\n")
+        return sections.joined(separator: "\n\n")
+    }
+
+    private func makeScrollableDetailsView(text: String) -> NSScrollView {
+        let lineCount = text.components(separatedBy: .newlines).count
+        let height = min(220, max(84, CGFloat(lineCount) * 16 + 16))
+        let width: CGFloat = 420
+
+        let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+        scrollView.borderType = .bezelBorder
+
+        let contentSize = scrollView.contentSize
+        let textView = NSTextView(frame: NSRect(origin: .zero, size: contentSize))
+        textView.minSize = NSSize(width: 0, height: contentSize.height)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.drawsBackground = true
+        textView.backgroundColor = .textBackgroundColor
+        textView.textColor = .labelColor
+        textView.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        textView.textContainerInset = NSSize(width: 6, height: 6)
+        textView.textContainer?.containerSize = NSSize(width: contentSize.width, height: .greatestFiniteMagnitude)
+        textView.textContainer?.widthTracksTextView = true
+        textView.string = text
+
+        scrollView.documentView = textView
+        return scrollView
     }
 }
 
