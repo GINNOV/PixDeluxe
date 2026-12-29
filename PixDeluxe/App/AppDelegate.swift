@@ -69,24 +69,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
         let launchActionRaw = UserDefaults.standard.string(forKey: "launchAction")
-
-        // If a preference has been set (even the default "Do Nothing"),
-        // we take control and prevent the default window.
-        if launchActionRaw != nil {
-            return false
-        }
-
-        // If no preference has ever been set (truly the first launch), allow the default behavior.
-        return true
+        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "") ?? .openNewCanvas
+        return launchAction == .openNewCanvas
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard !flag else { return true }
 
         let launchActionRaw = UserDefaults.standard.string(forKey: "launchAction")
-        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "")
+        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "") ?? .openNewCanvas
 
         switch launchAction {
+        case .openNewCanvas:
+            return true
         case .openFileSelection:
             NSDocumentController.shared.openDocument(nil)
             return false
@@ -95,20 +90,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         case .doNothing:
             return false
-        case .none:
-            return true
         }
     }
 
     @MainActor
     private func performLaunchAction(_ launchAction: LaunchAction?) {
-        switch launchAction {
+        switch launchAction ?? .openNewCanvas {
+        case .openNewCanvas, .doNothing:
+            break
         case .openFileSelection:
             NSDocumentController.shared.openDocument(nil)
         case .openImageBrowser:
             ImageBrowserWindowController.shared.show()
-        case .doNothing, .none:
-            break
         }
     }
 }

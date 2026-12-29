@@ -349,7 +349,7 @@ final class ImageConverter: Sendable {
         return UInt8(best)
     }
 
-    private func convertToBitPlanes(indexedPixels: [UInt8], width: Int, height: Int, nPlanes: Int) -> Data {
+    private static func convertToBitPlanes(indexedPixels: [UInt8], width: Int, height: Int, nPlanes: Int) -> Data {
         let bytesPerRow = ((width + 15) / 16) * 2
         let totalSize = bytesPerRow * height * nPlanes
         var planar = Data(count: totalSize)
@@ -370,14 +370,35 @@ final class ImageConverter: Sendable {
         return planar
     }
 
-    private func createIFFFile(
+    static func encodeILBM(
         indexedPixels: [UInt8],
         palette: [RGBColor],
         width: Int,
         height: Int,
-        nPlanes: Int,
-        outputURL: URL
-    ) throws {
+        nPlanes: Int
+    ) throws -> Data {
+        guard (1...8).contains(nPlanes) else {
+            throw ImageConversionError.invalidPlaneCount(nPlanes)
+        }
+        guard width > 0, height > 0,
+              width <= Int(UInt16.max), height <= Int(UInt16.max) else {
+            throw ImageConversionError.unsupportedImageDimensions(
+                URL(fileURLWithPath: "Untitled.iff"),
+                width: width,
+                height: height
+            )
+        }
+        let (pixelCount, pixelOverflow) = width.multipliedReportingOverflow(by: height)
+        guard !pixelOverflow, indexedPixels.count == pixelCount, !palette.isEmpty else {
+            throw ImageConversionError.quantizationFailed(URL(fileURLWithPath: "Untitled.iff"))
+        }
+
+        let maxColors = 1 << nPlanes
+        var normalizedPalette = Array(palette.prefix(maxColors))
+        if normalizedPalette.count < maxColors {
+            normalizedPalette.append(contentsOf: repeatElement(RGBColor(r: 0, g: 0, b: 0), count: maxColors - normalizedPalette.count))
+        }
+
         let planarData = convertToBitPlanes(
             indexedPixels: indexedPixels,
             width: width,
@@ -410,8 +431,8 @@ final class ImageConverter: Sendable {
         // CMAP
         data.append(contentsOf: "CMAP".utf8)
         var cmap = [UInt8]()
-        cmap.reserveCapacity(palette.count * 3)
-        for color in palette {
+        cmap.reserveCapacity(normalizedPalette.count * 3)
+        for color in normalizedPalette {
             cmap.append(color.r)
             cmap.append(color.g)
             cmap.append(color.b)
@@ -440,6 +461,25 @@ final class ImageConverter: Sendable {
             UInt8((finalSize >> 24) & 0xFF), UInt8((finalSize >> 16) & 0xFF),
             UInt8((finalSize >> 8) & 0xFF), UInt8(finalSize & 0xFF)
         ])
+
+        return data
+    }
+
+    private func createIFFFile(
+        indexedPixels: [UInt8],
+        palette: [RGBColor],
+        width: Int,
+        height: Int,
+        nPlanes: Int,
+        outputURL: URL
+    ) throws {
+        let data = try Self.encodeILBM(
+            indexedPixels: indexedPixels,
+            palette: palette,
+            width: width,
+            height: height,
+            nPlanes: nPlanes
+        )
 
         try data.write(to: outputURL, options: .atomic)
         Self.logger.debug("Wrote \(data.count) bytes to \(outputURL.lastPathComponent, privacy: .public)")

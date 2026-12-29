@@ -32,6 +32,8 @@ struct PixDeluxeDocument: FileDocument {
     var cgImage: CGImage?
     var details: IFFImageDetails?
     var chunkyData: [UInt8]?
+    var canvas: PixelCanvas?
+    var startsInEditor: Bool = false
 
     @MainActor
     var image: Image? {
@@ -53,7 +55,23 @@ struct PixDeluxeDocument: FileDocument {
         return types
     }
 
-    init() { }
+    static var writableContentTypes: [UTType] {
+        [.amigaIFFImage]
+    }
+
+    init() {
+        let defaultCanvas = PixelCanvas.blank(
+            width: 32,
+            height: 32,
+            nPlanes: 4,
+            starterPalette: .deluxePaint16
+        )
+        self.canvas = defaultCanvas
+        self.cgImage = defaultCanvas.makeCGImage()
+        self.chunkyData = defaultCanvas.pixels
+        self.details = defaultCanvas.makeDetails(fileName: "Untitled.iff", filePath: "")
+        self.startsInEditor = true
+    }
 
     init(configuration: ReadConfiguration) throws {
         guard let data = configuration.file.regularFileContents else {
@@ -74,10 +92,40 @@ struct PixDeluxeDocument: FileDocument {
         self.details = parseResult.details
         self.chunkyData = parseResult.chunkyData
         self.cgImage = parseResult.cgImage
+        self.startsInEditor = false
+
+        if !parseResult.isHAM,
+           let chunky = parseResult.chunkyData,
+           let palette = parseResult.palette,
+           (1...8).contains(parseResult.details.depth),
+           chunky.count == parseResult.details.width * parseResult.details.height,
+           parseResult.details.width <= PixelCanvas.maxDimension,
+           parseResult.details.height <= PixelCanvas.maxDimension {
+            self.canvas = PixelCanvas(
+                width: parseResult.details.width,
+                height: parseResult.details.height,
+                nPlanes: parseResult.details.depth,
+                palette: palette,
+                pixels: chunky
+            )
+        }
+    }
+
+    mutating func applyCanvas(_ updated: PixelCanvas, fileURL: URL? = nil) {
+        self.canvas = updated
+        self.cgImage = updated.makeCGImage()
+        self.chunkyData = updated.pixels
+        let fileName = fileURL?.lastPathComponent ?? details?.fileName ?? "Untitled.iff"
+        let filePath = fileURL?.path ?? details?.filePath ?? ""
+        self.details = updated.makeDetails(fileName: fileName, filePath: filePath)
     }
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        throw CocoaError(.featureUnsupported)
+        guard let canvas = canvas else {
+            throw CocoaError(.featureUnsupported)
+        }
+        let data = try canvas.encodeILBM()
+        return FileWrapper(regularFileWithContents: data)
     }
 
     @MainActor

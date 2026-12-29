@@ -2,6 +2,21 @@
 
 All notable changes to PixDeluxe are documented here.
 
+## 1.3 (Build 115) - 2026-12-29
+
+### Added
+
+- Built-in indexed Amiga **Pixel-Art Editor** that opens by default on launch (`New Pixel Canvas`) and **File → New** (`Cmd+N`), with toggleable Edit/View mode for opened `.iff` images.
+- Canvas sizing & bitplane presets: pixel-art grids (`16×16`, `32×32`, `64×64`, `128×128`), classic Amiga screens (`320×200` NTSC, `320×256` PAL, `640×256` HiRes), custom `W × H` (`1–1024`), 1–8 bitplanes (`2–256` colors), and starter palettes (**Deluxe Paint 16**, **Workbench 1.3**, **Deluxe Paint 32**, **Grayscale**).
+- Core pixel-art tools (**Pencil**, **Eraser**, **Fill**, **Line**, **Rectangle**, **Filled Rectangle**, **Eyedropper**), right-click/Option-click background drawing, Undo/Redo, Flip Horizontal/Vertical, Clear Canvas, live cursor readout, toggleable pixel grid, zoom (`1×–32×`), and direct indexed RGB palette editing.
+- Native lossless Amiga ILBM saving via **File → Save (`Cmd+S`)** and **Save As… (`Cmd+Shift+S`)**, backed by shared `ImageConverter.encodeILBM` and bounds-checked palette extraction.
+- Unit tests (`PixelCanvasTests`) covering canvas presets, drawing primitives, large flood fills, resizing/depth clamping, and bit-for-bit ILBM round-trips.
+
+### Changed
+
+- Updated the document role to `Editor` so macOS enables creating and saving `.iff` files directly.
+- Added **Image Browser**, **Edit/View**, and **Canvas** buttons to the document toolbar (keeping **About** in **PixDeluxe → About PixDeluxe**).
+
 ## 1.2 (Build 114) - 2026-12-29
 
 ### Added

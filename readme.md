@@ -1,6 +1,6 @@
 # PixDeluxe
 
-Native macOS viewer, folder browser, metadata & hexdump inspector, batch PNG/JPEG ↔ IFF converter, and built-in Finder Quick Look previewer for Amiga IFF/ILBM/PBM images.
+Native macOS pixel-art editor, viewer, folder browser, metadata & hexdump inspector, batch PNG/JPEG ↔ IFF converter, and built-in Finder Quick Look previewer for Amiga IFF/ILBM/PBM images.
 
 [![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/PixDeluxe?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/PixDeluxe/releases/latest) [![Changelog](https://img.shields.io/badge/Changelog-What's%20New-0969da?style=for-the-badge)](CHANGELOG.md) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
 
