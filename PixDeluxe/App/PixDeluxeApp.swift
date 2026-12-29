@@ -17,6 +17,11 @@ struct PixDeluxeApp: App {
             ContentView(document: file.$document, fileURL: file.fileURL)
         }
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About PixDeluxe") {
+                    AboutWindowController.shared.show()
+                }
+            }
             UtilitiesCommands()
             BrowserCommands()
             UpdaterCommands(updaterController: updaterController)

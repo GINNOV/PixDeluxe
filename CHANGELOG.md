@@ -2,6 +2,17 @@
 
 All notable changes to PixDeluxe are documented here.
 
+## 1.2 (Build 114) - 2026-12-29
+
+### Added
+
+- Bundled Finder Quick Look Preview (`PixDeluxePreviewExtension`) and Thumbnail (`PixDeluxeThumbnailExtension`) extensions directly inside `PixDeluxe.app`, powered by `swiftlibIFF` 1.0.0.
+- Expanded exported Amiga IFF file extensions (`.iff`, `.ilbm`, `.lbm`, `.pbm`) and MIME type (`image/x-ilbm`) for Finder previews and thumbnails.
+
+### Changed
+
+- Removed the redundant `(i)` About button from the document toolbar and wired the custom About dialog to **PixDeluxe → About PixDeluxe**.
+
 ## 1.1 (Build 113) - 2026-12-28
 
 ### Added

@@ -5,10 +5,12 @@
 //  Created by Mario Esposito on 7/8/25.
 //
 
+import AppKit
 import SwiftUI
 
 struct AboutView: View {
     @Environment(\.dismiss) var dismiss
+    var onClose: (() -> Void)? = nil
 
     var appVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "N/A"
@@ -70,12 +72,70 @@ struct AboutView: View {
             .padding(.bottom)
 
             Button("CLOSE") {
-                dismiss()
+                if let onClose {
+                    onClose()
+                } else {
+                    dismiss()
+                }
             }
             .keyboardShortcut(.cancelAction)
         }
         .padding(30)
         .frame(minWidth: 320, idealWidth: 350)
+    }
+}
+
+@MainActor
+final class AboutWindowController: NSObject, NSWindowDelegate {
+    static let shared = AboutWindowController()
+
+    private var window: NSWindow?
+
+    private override init() {
+        super.init()
+    }
+
+    func show() {
+        if let existing = window {
+            if !existing.isVisible {
+                existing.center()
+            }
+            existing.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let hostingController = NSHostingController(
+            rootView: AboutView(onClose: { [weak self] in
+                self?.close()
+            })
+        )
+        let fittingSize = hostingController.view.fittingSize
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: fittingSize),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "About PixDeluxe"
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        window.contentViewController = hostingController
+        window.setContentSize(fittingSize)
+        window.center()
+        window.delegate = self
+
+        self.window = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func close() {
+        window?.close()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        window = nil
     }
 }
 

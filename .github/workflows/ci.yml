@@ -24,3 +24,5 @@ jobs:
       run_tests: true
       verify_universal_binaries: |
         PixDeluxe.app/Contents/MacOS/PixDeluxe
+        PixDeluxe.app/Contents/PlugIns/PixDeluxePreviewExtension.appex/Contents/MacOS/PixDeluxePreviewExtension
+        PixDeluxe.app/Contents/PlugIns/PixDeluxeThumbnailExtension.appex/Contents/MacOS/PixDeluxeThumbnailExtension

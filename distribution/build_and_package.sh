@@ -101,11 +101,21 @@ if [ ! -d "$APP_PATH" ]; then
     exit 1
 fi
 
-ARCHITECTURES="$(lipo -archs "$APP_PATH/Contents/MacOS/$PROJECT_NAME")"
-if [[ "$ARCHITECTURES" != *arm64* || "$ARCHITECTURES" != *x86_64* ]]; then
-    echo "Error: Expected a universal binary, got '$ARCHITECTURES'"
-    exit 1
-fi
+for executable in \
+    "$APP_PATH/Contents/MacOS/$PROJECT_NAME" \
+    "$APP_PATH/Contents/PlugIns/PixDeluxePreviewExtension.appex/Contents/MacOS/PixDeluxePreviewExtension" \
+    "$APP_PATH/Contents/PlugIns/PixDeluxeThumbnailExtension.appex/Contents/MacOS/PixDeluxeThumbnailExtension"; do
+    if [ ! -f "$executable" ]; then
+        echo "Error: Expected binary not found at $executable"
+        exit 1
+    fi
+    ARCHITECTURES="$(lipo -archs "$executable")"
+    echo "Verified architectures for $(basename "$executable"): $ARCHITECTURES"
+    if [[ "$ARCHITECTURES" != *arm64* || "$ARCHITECTURES" != *x86_64* ]]; then
+        echo "Error: Expected a universal binary (arm64 + x86_64), got '$ARCHITECTURES' for $executable"
+        exit 1
+    fi
+done
 
 INFO_PLIST_PATH="${APP_PATH}/Contents/Info.plist"
 if ! /usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$INFO_PLIST_PATH" >/dev/null 2>&1; then

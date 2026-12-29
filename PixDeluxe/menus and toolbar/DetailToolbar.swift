@@ -11,7 +11,6 @@ struct DetailToolbar: ToolbarContent {
     @Binding var document: PixDeluxeDocument
     let fileURL: URL?
     @State private var showingDetails = false
-    @Binding var showingAboutSheet: Bool
 
     var body: some ToolbarContent {
         ToolbarItemGroup {
@@ -44,13 +43,6 @@ struct DetailToolbar: ToolbarContent {
                     )
                 }
             }
-
-            Button(action: {
-                showingAboutSheet.toggle()
-            }) {
-                Label("About", systemImage: "info.circle")
-            }
-            .help("About this application")
         }
     }
 }

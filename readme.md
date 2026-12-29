@@ -1,6 +1,6 @@
 # PixDeluxe
 
-Native macOS viewer, folder browser, metadata inspector, and batch PNG/JPEG converter for Amiga IFF/ILBM/PBM images.
+Native macOS viewer, folder browser, metadata & hexdump inspector, batch PNG/JPEG ↔ IFF converter, and built-in Finder Quick Look previewer for Amiga IFF/ILBM/PBM images.
 
 [![Download Latest Release](https://img.shields.io/github/v/release/GINNOV/PixDeluxe?label=Download%20Latest%20Release&style=for-the-badge&color=2ea043)](https://github.com/GINNOV/PixDeluxe/releases/latest) [![Changelog](https://img.shields.io/badge/Changelog-What's%20New-0969da?style=for-the-badge)](CHANGELOG.md) [![ginnov.github.io](https://img.shields.io/badge/Website-ginnov.github.io-6e40c9?style=for-the-badge)](https://ginnov.github.io)
 
@@ -8,7 +8,7 @@ Native macOS viewer, folder browser, metadata inspector, and batch PNG/JPEG conv
 
 ## Install
 
-Requires **macOS 14 or later**. Download the latest universal (Apple silicon & Intel) DMG from [Releases](https://github.com/GINNOV/PixDeluxe/releases/latest) and drag **PixDeluxe** into **Applications**.
+Requires **macOS 14 or later**. Download the latest universal (Apple silicon & Intel) DMG from [Releases](https://github.com/GINNOV/PixDeluxe/releases/latest), drag **PixDeluxe** into **Applications**, and open it once to register the built-in Finder Quick Look previews and thumbnails for `.iff`, `.ilbm`, `.lbm`, and `.pbm` files.
 
 Because the app is not notarized with Apple, macOS may block the first launch — remove quarantine with `xattr -rc "/Applications/PixDeluxe.app"` or drag it onto [Sentinel](https://github.com/alienator88/Sentinel) (**Unquarantine** only, not self-sign). Once installed, updates are built in via **PixDeluxe → Check for Updates…**.
 
@@ -26,16 +26,16 @@ Part of the open-source Amiga tools collection at [ginnov.github.io](https://gin
 
 | Project | What it does |
 | --- | --- |
-| [ADFinder](https://github.com/GINNOV/ADFinder) | Finder-style macOS manager for Amiga ADF and HDF disk images |
-| [AuDeluxe](https://github.com/GINNOV/AuDeluxe) | macOS tracker-module player, WAV converter & Quick Look previewer |
-| [IFFViewer](https://github.com/GINNOV/IFFViewer) | Finder thumbnails & Spacebar Quick Look previews for Amiga IFF images |
-| [AmigaPlayground](https://github.com/GINNOV/AmigaPlayground) | Native macOS 68k assembly IDE with local AI & emulator integration |
-| [AmigaROMExplorer](https://github.com/GINNOV/AmigaROMExplorer) | macOS Amiga Kickstart ROM & firmware atlas with local ROM matching |
-| [AmigaLoginScreen](https://github.com/GINNOV/AmigaLoginScreen) | Classic Kickstart boot screens as macOS wallpaper & lock screen |
-| [send2adf](https://github.com/GINNOV/send2adf) | Lightweight C CLI to package files into bootable ADF disk images |
-| [swiftlibIFF](https://github.com/GINNOV/swiftlibIFF) | Memory-safe Swift Package for decoding Amiga IFF/ILBM/PBM images |
-| [aMiLa](https://github.com/GINNOV/aMiLa) | Amiga 68k AI fine-tuning suite, dataset corpus & vAmigaWeb MCP server |
-| [amiga-tutorials](https://github.com/GINNOV/amiga-tutorials) | Amiga 68k assembly tutorials & starter project |
+| [ADFinder](https://github.com/GINNOV/ADFinder) | Finder-style macOS manager for ADF/HDF disks (DD/HD, RDB partitions, Bootblock Manager, hex/text edit & compare) |
+| [AmigaROMExplorer](https://github.com/GINNOV/AmigaROMExplorer) | macOS Kickstart ROM workbench, custom ROM builder, visual KS 1.3 boot screen editor, EPROM prep, Quick Look & MCP server |
+| [AuDeluxe](https://github.com/GINNOV/AuDeluxe) | macOS tracker-module player, live pattern view, WAV converter, AI playlists & Quick Look previewer |
+| [IFFViewer](https://github.com/GINNOV/IFFViewer) | Standalone macOS Finder thumbnails & Spacebar Quick Look previews for Amiga IFF images |
+| [AmigaPlayground](https://github.com/GINNOV/AmigaPlayground) | Native macOS 68k assembly IDE with local Apple Silicon MLX AI, `vasm`, ADF export & emulator integration |
+| [AmigaLoginScreen](https://github.com/GINNOV/AmigaLoginScreen) | macOS droplet & CLI to set classic Kickstart boot screens or pixel art as wallpaper & lock screen |
+| [send2adf](https://github.com/GINNOV/send2adf) | Lightweight C CLI to package files & folders into bootable 880 KB Amiga ADF disk images |
+| [swiftlibIFF](https://github.com/GINNOV/swiftlibIFF) | Memory-safe zero-dependency Swift Package (`CSafeIFF` + `SwiftLibIFF`) for decoding Amiga IFF/ILBM/PBM images |
+| [aMiLa](https://github.com/GINNOV/aMiLa) | Amiga 68k AI fine-tuning pipeline, verified ASM/C dataset corpus & vAmigaWeb MCP server |
+| [amiga-tutorials](https://github.com/GINNOV/amiga-tutorials) | Commodore Amiga 68k assembly tutorials, *Total Amiga Assembler* archive & NDK 3.9 starter project |
 
 ## Links & Credits
 

@@ -9,11 +9,32 @@
 /* Begin PBXBuildFile section */
 		AC5FA9512E50CFB200823F5D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = AC5FA9502E50CFB200823F5D /* Sparkle */; };
 		B20000032E52000000000003 /* SwiftLibIFF in Frameworks */ = {isa = PBXBuildFile; productRef = B20000022E52000000000002 /* SwiftLibIFF */; };
+		C10000012E53000000000001 /* PixDeluxePreviewExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C10000022E53000000000002 /* PixDeluxePreviewExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C10000032E53000000000003 /* SwiftLibIFF in Frameworks */ = {isa = PBXBuildFile; productRef = C10000042E53000000000004 /* SwiftLibIFF */; };
+		C20000012E53000000000001 /* PixDeluxeThumbnailExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C20000022E53000000000002 /* PixDeluxeThumbnailExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C20000032E53000000000003 /* SwiftLibIFF in Frameworks */ = {isa = PBXBuildFile; productRef = C20000042E53000000000004 /* SwiftLibIFF */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C30000012E53000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C10000012E53000000000001 /* PixDeluxePreviewExtension.appex in Embed Foundation Extensions */,
+				C20000012E53000000000001 /* PixDeluxeThumbnailExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		ACDE0A8D2E13FD04004886A6 /* PixDeluxe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixDeluxe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000012E51000000000001 /* PixDeluxeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PixDeluxeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000022E53000000000002 /* PixDeluxePreviewExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PixDeluxePreviewExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000022E53000000000002 /* PixDeluxeThumbnailExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PixDeluxeThumbnailExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,6 +45,20 @@
 			remoteGlobalIDString = ACDE0A8C2E13FD04004886A6;
 			remoteInfo = PixDeluxe;
 		};
+		C10000052E53000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ACDE0A852E13FD04004886A6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C10000092E53000000000009;
+			remoteInfo = PixDeluxePreviewExtension;
+		};
+		C20000052E53000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ACDE0A852E13FD04004886A6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C20000092E53000000000009;
+			remoteInfo = PixDeluxeThumbnailExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -33,6 +68,22 @@
 				Info.plist,
 			);
 			target = ACDE0A8C2E13FD04004886A6 /* PixDeluxe */;
+		};
+		C10000062E53000000000006 /* Exceptions for "PixDeluxePreviewExtension" folder in "PixDeluxePreviewExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				PixDeluxePreviewExtension.entitlements,
+			);
+			target = C10000092E53000000000009 /* PixDeluxePreviewExtension */;
+		};
+		C20000062E53000000000006 /* Exceptions for "PixDeluxeThumbnailExtension" folder in "PixDeluxeThumbnailExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				PixDeluxeThumbnailExtension.entitlements,
+			);
+			target = C20000092E53000000000009 /* PixDeluxeThumbnailExtension */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -48,6 +99,22 @@
 		B10000032E51000000000003 /* PixDeluxeTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PixDeluxeTests;
+			sourceTree = "<group>";
+		};
+		C10000072E53000000000007 /* PixDeluxePreviewExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C10000062E53000000000006 /* Exceptions for "PixDeluxePreviewExtension" folder in "PixDeluxePreviewExtension" target */,
+			);
+			path = PixDeluxePreviewExtension;
+			sourceTree = "<group>";
+		};
+		C20000072E53000000000007 /* PixDeluxeThumbnailExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C20000062E53000000000006 /* Exceptions for "PixDeluxeThumbnailExtension" folder in "PixDeluxeThumbnailExtension" target */,
+			);
+			path = PixDeluxeThumbnailExtension;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -69,6 +136,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C100000A2E5300000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000032E53000000000003 /* SwiftLibIFF in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C200000A2E5300000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C20000032E53000000000003 /* SwiftLibIFF in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -83,6 +166,8 @@
 			isa = PBXGroup;
 			children = (
 				ACDE0A8F2E13FD04004886A6 /* PixDeluxe */,
+				C10000072E53000000000007 /* PixDeluxePreviewExtension */,
+				C20000072E53000000000007 /* PixDeluxeThumbnailExtension */,
 				B10000032E51000000000003 /* PixDeluxeTests */,
 				AC35228B2E1424BB0000EE0B /* Frameworks */,
 				ACDE0A8E2E13FD04004886A6 /* Products */,
@@ -93,6 +178,8 @@
 			isa = PBXGroup;
 			children = (
 				ACDE0A8D2E13FD04004886A6 /* PixDeluxe.app */,
+				C10000022E53000000000002 /* PixDeluxePreviewExtension.appex */,
+				C20000022E53000000000002 /* PixDeluxeThumbnailExtension.appex */,
 				B10000012E51000000000001 /* PixDeluxeTests.xctest */,
 			);
 			name = Products;
@@ -108,10 +195,13 @@
 				ACDE0A892E13FD04004886A6 /* Sources */,
 				ACDE0A8A2E13FD04004886A6 /* Frameworks */,
 				ACDE0A8B2E13FD04004886A6 /* Resources */,
+				C30000012E53000000000001 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C10000082E53000000000008 /* PBXTargetDependency */,
+				C20000082E53000000000008 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				ACDE0A8F2E13FD04004886A6 /* PixDeluxe */,
@@ -146,6 +236,52 @@
 			productReference = B10000012E51000000000001 /* PixDeluxeTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		C10000092E53000000000009 /* PixDeluxePreviewExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C100000B2E5300000000000B /* Build configuration list for PBXNativeTarget "PixDeluxePreviewExtension" */;
+			buildPhases = (
+				C100000C2E5300000000000C /* Sources */,
+				C100000A2E5300000000000A /* Frameworks */,
+				C100000D2E5300000000000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C10000072E53000000000007 /* PixDeluxePreviewExtension */,
+			);
+			name = PixDeluxePreviewExtension;
+			packageProductDependencies = (
+				C10000042E53000000000004 /* SwiftLibIFF */,
+			);
+			productName = PixDeluxePreviewExtension;
+			productReference = C10000022E53000000000002 /* PixDeluxePreviewExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C20000092E53000000000009 /* PixDeluxeThumbnailExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C200000B2E5300000000000B /* Build configuration list for PBXNativeTarget "PixDeluxeThumbnailExtension" */;
+			buildPhases = (
+				C200000C2E5300000000000C /* Sources */,
+				C200000A2E5300000000000A /* Frameworks */,
+				C200000D2E5300000000000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C20000072E53000000000007 /* PixDeluxeThumbnailExtension */,
+			);
+			name = PixDeluxeThumbnailExtension;
+			packageProductDependencies = (
+				C20000042E53000000000004 /* SwiftLibIFF */,
+			);
+			productName = PixDeluxeThumbnailExtension;
+			productReference = C20000022E53000000000002 /* PixDeluxeThumbnailExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -162,6 +298,12 @@
 					B10000052E51000000000005 = {
 						CreatedOnToolsVersion = 16.4;
 						TestTargetID = ACDE0A8C2E13FD04004886A6;
+					};
+					C10000092E53000000000009 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					C20000092E53000000000009 = {
+						CreatedOnToolsVersion = 16.4;
 					};
 				};
 			};
@@ -184,6 +326,8 @@
 			projectRoot = "";
 			targets = (
 				ACDE0A8C2E13FD04004886A6 /* PixDeluxe */,
+				C10000092E53000000000009 /* PixDeluxePreviewExtension */,
+				C20000092E53000000000009 /* PixDeluxeThumbnailExtension */,
 				B10000052E51000000000005 /* PixDeluxeTests */,
 			);
 		};
@@ -198,6 +342,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B10000082E51000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C100000D2E5300000000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C200000D2E5300000000000D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -221,6 +379,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C100000C2E5300000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C200000C2E5300000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -228,6 +400,16 @@
 			isa = PBXTargetDependency;
 			target = ACDE0A8C2E13FD04004886A6 /* PixDeluxe */;
 			targetProxy = B10000022E51000000000002 /* PBXContainerItemProxy */;
+		};
+		C10000082E53000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C10000092E53000000000009 /* PixDeluxePreviewExtension */;
+			targetProxy = C10000052E53000000000005 /* PBXContainerItemProxy */;
+		};
+		C20000082E53000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C20000092E53000000000009 /* PixDeluxeThumbnailExtension */;
+			targetProxy = C20000052E53000000000005 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -360,7 +542,7 @@
 				CODE_SIGN_ENTITLEMENTS = PixDeluxe/PixDeluxe.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 113;
+				CURRENT_PROJECT_VERSION = 114;
 				DEVELOPMENT_TEAM = QQ9PTQU945;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -373,7 +555,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -390,7 +572,7 @@
 				CODE_SIGN_ENTITLEMENTS = PixDeluxe/PixDeluxe.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 113;
+				CURRENT_PROJECT_VERSION = 114;
 				DEVELOPMENT_TEAM = QQ9PTQU945;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
@@ -403,7 +585,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -442,6 +624,128 @@
 			};
 			name = Release;
 		};
+		C100000E2E5300000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = PixDeluxePreviewExtension/PixDeluxePreviewExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 114;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PixDeluxePreviewExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "PixDeluxe Quick Look Preview";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe.PreviewExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C100000F2E5300000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = PixDeluxePreviewExtension/PixDeluxePreviewExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 114;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PixDeluxePreviewExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "PixDeluxe Quick Look Preview";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe.PreviewExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C200000E2E5300000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = PixDeluxeThumbnailExtension/PixDeluxeThumbnailExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 114;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PixDeluxeThumbnailExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "PixDeluxe Quick Look Thumbnail";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe.ThumbnailExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C200000F2E5300000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = PixDeluxeThumbnailExtension/PixDeluxeThumbnailExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 114;
+				DEVELOPMENT_TEAM = QQ9PTQU945;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = PixDeluxeThumbnailExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "PixDeluxe Quick Look Thumbnail";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.theblifemovement.PixDeluxe.ThumbnailExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -468,6 +772,24 @@
 			buildConfigurations = (
 				B100000A2E5100000000000A /* Debug */,
 				B100000B2E5100000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C100000B2E5300000000000B /* Build configuration list for PBXNativeTarget "PixDeluxePreviewExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C100000E2E5300000000000E /* Debug */,
+				C100000F2E5300000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C200000B2E5300000000000B /* Build configuration list for PBXNativeTarget "PixDeluxeThumbnailExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C200000E2E5300000000000E /* Debug */,
+				C200000F2E5300000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -500,6 +822,16 @@
 			productName = Sparkle;
 		};
 		B20000022E52000000000002 /* SwiftLibIFF */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B20000012E52000000000001 /* XCRemoteSwiftPackageReference "swiftlibIFF" */;
+			productName = SwiftLibIFF;
+		};
+		C10000042E53000000000004 /* SwiftLibIFF */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B20000012E52000000000001 /* XCRemoteSwiftPackageReference "swiftlibIFF" */;
+			productName = SwiftLibIFF;
+		};
+		C20000042E53000000000004 /* SwiftLibIFF */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B20000012E52000000000001 /* XCRemoteSwiftPackageReference "swiftlibIFF" */;
 			productName = SwiftLibIFF;

@@ -39,8 +39,12 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>iff</string>
+					<string>ilbm</string>
 					<string>lbm</string>
+					<string>pbm</string>
 				</array>
+				<key>public.mime-type</key>
+				<string>image/x-ilbm</string>
 			</dict>
 		</dict>
 	</array>

@@ -11,7 +11,6 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @Binding var document: PixDeluxeDocument
     let fileURL: URL?
-    @State private var showingAboutSheet = false
 
     init(document: Binding<PixDeluxeDocument>, fileURL: URL? = nil) {
         self._document = document
@@ -36,14 +35,10 @@ struct ContentView: View {
         .toolbar {
             DetailToolbar(
                 document: $document,
-                fileURL: fileURL,
-                showingAboutSheet: $showingAboutSheet
+                fileURL: fileURL
             )
         }
         .focusedSceneValue(\.document, $document)
         .focusedSceneValue(\.documentURL, fileURL)
-        .sheet(isPresented: $showingAboutSheet) {
-            AboutView()
-        }
     }
 }
