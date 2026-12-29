@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import os
 import SwiftUI
 
 @MainActor
@@ -52,56 +53,71 @@ final class ImageBrowserWindowController: NSObject, NSWindowDelegate {
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let logger = Logger(subsystem: "com.theblifemovement.PixDeluxe", category: "Lifecycle")
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.set("always", forKey: "AppleWindowTabbingMode")
+        UserDefaults.standard.set(false, forKey: "NSShowAppCentricOpenPanelInsteadOfUntitledFile")
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let launchActionRaw = UserDefaults.standard.string(forKey: "launchAction")
-        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "")
+        let isDefaultLaunch = (notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool) ?? true
+        let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
         // Defer until AppKit finishes launch so panels/windows activate reliably
         // even when no document window is open.
         DispatchQueue.main.async {
-            self.performLaunchAction(launchAction)
+            if #unavailable(macOS 15.0) {
+                if !isRunningTests && isDefaultLaunch && LaunchAction.current() != .openNewCanvas {
+                    for document in NSDocumentController.shared.documents where document.fileURL == nil && !document.isDocumentEdited {
+                        document.close()
+                    }
+                }
+            }
+
+            let hasOpenDocuments = !NSDocumentController.shared.documents.isEmpty
+            guard let action = LaunchAction.actionToPerformOnLaunch(
+                isDefaultLaunch: isDefaultLaunch,
+                hasOpenDocuments: hasOpenDocuments,
+                isRunningTests: isRunningTests
+            ) else {
+                Self.logger.info(
+                    "Skipping launch action (isDefaultLaunch=\(isDefaultLaunch), hasOpenDocuments=\(hasOpenDocuments), isRunningTests=\(isRunningTests))"
+                )
+                return
+            }
+
+            self.performLaunchAction(action)
         }
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        let launchActionRaw = UserDefaults.standard.string(forKey: "launchAction")
-        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "") ?? .openNewCanvas
-        return launchAction == .openNewCanvas
+        LaunchAction.current() == .openNewCanvas
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        guard !flag else { return true }
-
-        let launchActionRaw = UserDefaults.standard.string(forKey: "launchAction")
-        let launchAction = LaunchAction(rawValue: launchActionRaw ?? "") ?? .openNewCanvas
-
-        switch launchAction {
-        case .openNewCanvas:
+        guard let action = LaunchAction.actionToPerformOnReopen(hasVisibleWindows: flag) else {
             return true
-        case .openFileSelection:
-            NSDocumentController.shared.openDocument(nil)
-            return false
-        case .openImageBrowser:
-            ImageBrowserWindowController.shared.show()
-            return false
-        case .doNothing:
-            return false
         }
+
+        performLaunchAction(action)
+        return false
     }
 
     @MainActor
-    private func performLaunchAction(_ launchAction: LaunchAction?) {
-        switch launchAction ?? .openNewCanvas {
-        case .openNewCanvas, .doNothing:
-            break
-        case .openFileSelection:
-            NSDocumentController.shared.openDocument(nil)
+    private func performLaunchAction(_ launchAction: LaunchAction) {
+        Self.logger.info("Executing launch action: \(launchAction.rawValue, privacy: .public)")
+        switch launchAction {
+        case .openNewCanvas:
+            NSDocumentController.shared.newDocument(nil)
+            NSApp.activate(ignoringOtherApps: true)
         case .openImageBrowser:
             ImageBrowserWindowController.shared.show()
+        case .openFileSelection:
+            NSApp.activate(ignoringOtherApps: true)
+            NSDocumentController.shared.openDocument(nil)
+        case .doNothing:
+            break
         }
     }
 }

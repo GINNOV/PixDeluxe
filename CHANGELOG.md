@@ -2,6 +2,19 @@
 
 All notable changes to PixDeluxe are documented here.
 
+## 1.3.1 (Build 116) - 2026-12-29
+
+### Fixed
+
+- Fixed launch and Dock reopen settings being ignored by suppressing SwiftUI's default `DocumentGroup` launch behavior on macOS 15+ (with macOS 14 fallback) and disabling app-centric open-panel override on startup.
+- Default launch now opens straight into a new Pixel Editor canvas instead of showing an Open dialog or doing nothing.
+- Skipped automatic launch actions when opening a document directly (e.g., from Finder or ADFinder), when documents are already restored, or during automated tests.
+- Added unit tests (`LaunchSettingsTests`) covering default resolution, unknown-value fallback, persistence round-trip, launch gating, and Dock reopen handling.
+
+### Changed
+
+- Updated the Settings launch option label from **New Pixel Canvas** to **Open Pixel Editor** (preserving the stored preference value for compatibility) and increased the Settings window height to fit all four options cleanly.
+
 ## 1.3 (Build 115) - 2026-12-29
 
 ### Added

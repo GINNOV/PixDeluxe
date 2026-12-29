@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct PreferencesView: View {
-    @StateObject private var settings = Settings()
+    @AppStorage(LaunchAction.userDefaultsKey) private var launchAction: LaunchAction = .defaultAction
 
     var body: some View {
         HStack(alignment: .center, spacing: 1) {
@@ -24,9 +24,9 @@ struct PreferencesView: View {
                     .font(.headline)
                     .padding(.bottom, 5)
 
-                Picker("Action:", selection: $settings.launchAction) {
+                Picker("Action:", selection: $launchAction) {
                     ForEach(LaunchAction.allCases) { action in
-                        Text(action.rawValue).tag(action)
+                        Text(action.displayName).tag(action)
                     }
                 }
                 .pickerStyle(.radioGroup)
@@ -34,6 +34,6 @@ struct PreferencesView: View {
             .padding(.top, 5)
         }
         .padding()
-        .frame(width: 480, height: 180)
+        .frame(width: 480, height: 210)
     }
 }

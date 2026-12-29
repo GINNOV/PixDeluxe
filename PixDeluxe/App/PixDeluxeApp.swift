@@ -8,7 +8,37 @@
 import SwiftUI
 
 @main
-struct PixDeluxeApp: App {
+enum PixDeluxeAppLauncher {
+    static func main() {
+        if #available(macOS 15.0, *) {
+            PixDeluxeModernApp.main()
+        } else {
+            PixDeluxeLegacyApp.main()
+        }
+    }
+}
+
+@available(macOS 15.0, *)
+private struct PixDeluxeModernApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @StateObject private var updaterController = UpdaterController()
+
+    var body: some Scene {
+        DocumentGroup(newDocument: PixDeluxeDocument()) { file in
+            ContentView(document: file.$document, fileURL: file.fileURL)
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .commands {
+            PixDeluxeCommands(updaterController: updaterController)
+        }
+
+        SwiftUI.Settings {
+            PreferencesView()
+        }
+    }
+}
+
+private struct PixDeluxeLegacyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var updaterController = UpdaterController()
 
@@ -17,19 +47,27 @@ struct PixDeluxeApp: App {
             ContentView(document: file.$document, fileURL: file.fileURL)
         }
         .commands {
-            CommandGroup(replacing: .appInfo) {
-                Button("About PixDeluxe") {
-                    AboutWindowController.shared.show()
-                }
-            }
-            UtilitiesCommands()
-            BrowserCommands()
-            UpdaterCommands(updaterController: updaterController)
+            PixDeluxeCommands(updaterController: updaterController)
         }
 
         SwiftUI.Settings {
             PreferencesView()
         }
+    }
+}
+
+private struct PixDeluxeCommands: Commands {
+    @ObservedObject var updaterController: UpdaterController
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About PixDeluxe") {
+                AboutWindowController.shared.show()
+            }
+        }
+        UtilitiesCommands()
+        BrowserCommands()
+        UpdaterCommands(updaterController: updaterController)
     }
 }
 
